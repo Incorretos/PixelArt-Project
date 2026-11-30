@@ -1,0 +1,617 @@
+{
+  "seed": 42,
+  "platform": "Windows 10 x64",
+  "python": "3.14.2",
+  "processor": "CPU x64",
+  "rows": [
+    {
+      "size": 16,
+      "object": "espada",
+      "metrics": {
+        "direct": {
+          "visible": 93,
+          "partial_alpha": 0,
+          "colors": 10,
+          "contrast_oklab": 0.7466,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 86,
+          "partial_alpha": 80,
+          "colors": 70,
+          "contrast_oklab": 0.5669,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 50,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.4882,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 86,
+        "fraction": 0.3359375,
+        "silhouette_iou": 0.5813953488372093,
+        "oklab_delta": 0.06309623283509751,
+        "luminance_ssim": 0.9614826659329352,
+        "bbox": [
+          1,
+          1,
+          15,
+          15
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 0.8449,
+          "p95_ms": 1.233,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 0.8774,
+          "p95_ms": 1.138,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 1.8433,
+          "p95_ms": 2.4454,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 3.4248,
+          "p95_ms": 4.6533,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 16,
+      "object": "poção",
+      "metrics": {
+        "direct": {
+          "visible": 123,
+          "partial_alpha": 0,
+          "colors": 9,
+          "contrast_oklab": 0.4962,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 124,
+          "partial_alpha": 74,
+          "colors": 52,
+          "contrast_oklab": 0.3552,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 92,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.4035,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 124,
+        "fraction": 0.484375,
+        "silhouette_iou": 0.7419354838709677,
+        "oklab_delta": 0.05042627218462755,
+        "luminance_ssim": 0.977808773573247,
+        "bbox": [
+          2,
+          1,
+          14,
+          15
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 0.6112,
+          "p95_ms": 1.0152,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 0.9523,
+          "p95_ms": 1.2107,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 2.1456,
+          "p95_ms": 2.6512,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 3.1317,
+          "p95_ms": 4.1681,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 16,
+      "object": "árvore",
+      "metrics": {
+        "direct": {
+          "visible": 136,
+          "partial_alpha": 0,
+          "colors": 6,
+          "contrast_oklab": 0.2894,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 117,
+          "partial_alpha": 79,
+          "colors": 73,
+          "contrast_oklab": 0.2913,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 78,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.253,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 117,
+        "fraction": 0.45703125,
+        "silhouette_iou": 0.6666666666666666,
+        "oklab_delta": 0.04408128189542381,
+        "luminance_ssim": 0.9651483558969022,
+        "bbox": [
+          2,
+          0,
+          14,
+          14
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 1.1787,
+          "p95_ms": 2.1038,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 0.8549,
+          "p95_ms": 1.1438,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 2.0204,
+          "p95_ms": 2.9409,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 3.2487,
+          "p95_ms": 3.9502,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 32,
+      "object": "espada",
+      "metrics": {
+        "direct": {
+          "visible": 326,
+          "partial_alpha": 0,
+          "colors": 10,
+          "contrast_oklab": 0.5778,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 269,
+          "partial_alpha": 189,
+          "colors": 135,
+          "contrast_oklab": 0.7274,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 174,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.6159,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 269,
+        "fraction": 0.2626953125,
+        "silhouette_iou": 0.6468401486988847,
+        "oklab_delta": 0.04960217708260575,
+        "luminance_ssim": 0.9710184662731343,
+        "bbox": [
+          2,
+          2,
+          29,
+          30
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 0.8794,
+          "p95_ms": 1.4171,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 1.245,
+          "p95_ms": 2.0452,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 2.9399,
+          "p95_ms": 3.6166,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 4.3901,
+          "p95_ms": 5.4441,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 32,
+      "object": "poção",
+      "metrics": {
+        "direct": {
+          "visible": 456,
+          "partial_alpha": 0,
+          "colors": 9,
+          "contrast_oklab": 0.4772,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 442,
+          "partial_alpha": 174,
+          "colors": 76,
+          "contrast_oklab": 0.4529,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 356,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.4293,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 442,
+        "fraction": 0.431640625,
+        "silhouette_iou": 0.8054298642533937,
+        "oklab_delta": 0.038005587143175854,
+        "luminance_ssim": 0.954636282409375,
+        "bbox": [
+          5,
+          2,
+          27,
+          30
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 0.8091,
+          "p95_ms": 1.5928,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 1.6086,
+          "p95_ms": 2.0502,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 4.7275,
+          "p95_ms": 5.6364,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 4.9253,
+          "p95_ms": 5.8988,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 32,
+      "object": "árvore",
+      "metrics": {
+        "direct": {
+          "visible": 475,
+          "partial_alpha": 0,
+          "colors": 6,
+          "contrast_oklab": 0.2634,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 380,
+          "partial_alpha": 171,
+          "colors": 135,
+          "contrast_oklab": 0.3634,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 302,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.3017,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 380,
+        "fraction": 0.37109375,
+        "silhouette_iou": 0.7947368421052632,
+        "oklab_delta": 0.03354517765665098,
+        "luminance_ssim": 0.9517925696626137,
+        "bbox": [
+          5,
+          1,
+          27,
+          27
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 1.4006,
+          "p95_ms": 1.6697,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 1.3346,
+          "p95_ms": 1.5983,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 3.011,
+          "p95_ms": 3.5025,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 4.593,
+          "p95_ms": 5.5738,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 64,
+      "object": "espada",
+      "metrics": {
+        "direct": {
+          "visible": 1298,
+          "partial_alpha": 0,
+          "colors": 10,
+          "contrast_oklab": 0.5778,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 927,
+          "partial_alpha": 504,
+          "colors": 252,
+          "contrast_oklab": 0.7798,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 688,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.6274,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 840,
+        "fraction": 0.205078125,
+        "silhouette_iou": 0.7421790722761596,
+        "oklab_delta": 0.030980629954825485,
+        "luminance_ssim": 0.9836642237202681,
+        "bbox": [
+          5,
+          5,
+          57,
+          59
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 1.0141,
+          "p95_ms": 2.0517,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 2.6284,
+          "p95_ms": 3.8939,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 7.085,
+          "p95_ms": 9.1804,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 8.9134,
+          "p95_ms": 11.5138,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 64,
+      "object": "poção",
+      "metrics": {
+        "direct": {
+          "visible": 1854,
+          "partial_alpha": 0,
+          "colors": 9,
+          "contrast_oklab": 0.4772,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 1624,
+          "partial_alpha": 444,
+          "colors": 111,
+          "contrast_oklab": 0.585,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 1418,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.4215,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 1624,
+        "fraction": 0.396484375,
+        "silhouette_iou": 0.8731527093596059,
+        "oklab_delta": 0.03124770958856779,
+        "luminance_ssim": 0.9607569258673293,
+        "bbox": [
+          11,
+          5,
+          53,
+          58
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 0.797,
+          "p95_ms": 1.4436,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 3.0322,
+          "p95_ms": 4.0361,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 12.6341,
+          "p95_ms": 20.9632,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 10.4394,
+          "p95_ms": 17.2498,
+          "samples": 15
+        }
+      }
+    },
+    {
+      "size": 64,
+      "object": "árvore",
+      "metrics": {
+        "direct": {
+          "visible": 1921,
+          "partial_alpha": 0,
+          "colors": 6,
+          "contrast_oklab": 0.2894,
+          "isolated": 0,
+          "components": 1
+        },
+        "baseline": {
+          "visible": 1409,
+          "partial_alpha": 458,
+          "colors": 210,
+          "contrast_oklab": 0.3989,
+          "isolated": 0,
+          "components": 1
+        },
+        "structure": {
+          "visible": 1188,
+          "partial_alpha": 0,
+          "colors": 12,
+          "contrast_oklab": 0.2753,
+          "isolated": 0,
+          "components": 1
+        }
+      },
+      "comparison_structure_to_baseline": {
+        "changed": 1409,
+        "fraction": 0.343994140625,
+        "silhouette_iou": 0.8431511710432931,
+        "oklab_delta": 0.029445296522081894,
+        "luminance_ssim": 0.9680817801237875,
+        "bbox": [
+          11,
+          3,
+          54,
+          53
+        ]
+      },
+      "processing": {
+        "direct": {
+          "median_ms": 1.2644,
+          "p95_ms": 1.8219,
+          "samples": 15
+        },
+        "baseline": {
+          "median_ms": 2.7767,
+          "p95_ms": 3.8638,
+          "samples": 15
+        },
+        "structure": {
+          "median_ms": 10.6643,
+          "p95_ms": 12.3455,
+          "samples": 15
+        },
+        "analysis": {
+          "median_ms": 10.1432,
+          "p95_ms": 12.2271,
+          "samples": 15
+        }
+      }
+    }
+  ],
+  "edit_64_pixels_and_undo": {
+    "median_ms": 1.2134,
+    "p95_ms": 2.5108,
+    "samples": 15
+  },
+  "search": {
+    "elapsed_seconds": 2.4293974000029266,
+    "cpu_seconds": 2.3125,
+    "best": "v341",
+    "stop": "iterations",
+    "status": "completed",
+    "environment": {
+      "platform": "Windows 10 x64",
+      "python": "3.14.2",
+      "processor": "CPU x64",
+      "numpy": "2.4.2",
+      "scipy": "1.17.1",
+      "pillow": "12.1.0"
+    },
+    "candidates": 351,
+    "python_peak_mib": 6.308,
+    "initial_score": 0.8542689411499703,
+    "best_score": 0.8704593727395721
+  }
+}

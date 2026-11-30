@@ -1,0 +1,37 @@
+{
+  "format": "pixelstudio/dataset/1",
+  "references": [
+    {
+      "file": "sprite-00.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Espada de cristal azul",
+      "seed": 2026,
+      "digest": "123f802d7d881545e61effc75dfb660f5635c7249d474efe5e0b350757e4e506"
+    },
+    {
+      "file": "sprite-01.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Escudo de metal esquerda",
+      "seed": 2026,
+      "digest": "f3ee976f1efe1b3d0443461cdeb35bf4b5783ab0acbcfc4f7d3e57fa9306ce80"
+    },
+    {
+      "file": "sprite-02.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Poção roxa esquerda",
+      "seed": 2026,
+      "digest": "c46995fef8bede6a7b783e3276da9d3f3bf8d6201425a6f5cea056edc08a3644"
+    },
+    {
+      "file": "sprite-03.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Árvore esquerda",
+      "seed": 2026,
+      "digest": "d9df1b0d153f231fec6f2174a5c5339346fb5f37d9788de5a3789372e2a04623"
+    }
+  ]
+}

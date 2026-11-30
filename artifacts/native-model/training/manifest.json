@@ -1,0 +1,165 @@
+{
+  "format": "pixelstudio/dataset/1",
+  "references": [
+    {
+      "file": "sprite-00.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Espada de cristal",
+      "seed": 2,
+      "digest": "baff14c1215389663273597cd49ce0082d4162d917c6f6db7f6c1ec9b755512c"
+    },
+    {
+      "file": "sprite-01.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Espada de cristal",
+      "seed": 11,
+      "digest": "6fd2fc645ebf20697d9aa6953107994f88cd00317c5303274c1e0d4f0c008ad0"
+    },
+    {
+      "file": "sprite-02.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Espada de cristal",
+      "seed": 15,
+      "digest": "c1bfe593ea7d054357e3ccc84f944d6a32a93a9b62d411042b2011a105ca7188"
+    },
+    {
+      "file": "sprite-03.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Espada de ferro",
+      "seed": 2,
+      "digest": "86d26f4114550601473f847314d406fd803cbfcc0118f6151fc87f9152a8c3dd"
+    },
+    {
+      "file": "sprite-04.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Espada de ferro",
+      "seed": 11,
+      "digest": "7d1b5c12ff3b663208ef7e93c616add144da163d78a248eba62200bbb78ea35d"
+    },
+    {
+      "file": "sprite-05.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Espada de ferro",
+      "seed": 15,
+      "digest": "a1be7a3500bbe5617e10aafe478e65db0b2fe78504d549dcf5b05d3c7048b0ff"
+    },
+    {
+      "file": "sprite-06.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Escudo de metal",
+      "seed": 2,
+      "digest": "b2f6236b582170874c5db7997f81730beeee190a677de847d4042eb8a1dda298"
+    },
+    {
+      "file": "sprite-07.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Escudo de metal",
+      "seed": 11,
+      "digest": "d4cbbb62991f97857cd45b84bdf1b74ca7ec11e02791785bd7b7b2c76ef3839a"
+    },
+    {
+      "file": "sprite-08.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Escudo de prata",
+      "seed": 2,
+      "digest": "835672ef64e4c47de46129d43ed245f2d9aaa603e4ac8725fde31720d71ac980"
+    },
+    {
+      "file": "sprite-09.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Escudo de prata",
+      "seed": 11,
+      "digest": "29be0c1770721421f99a483fa3140decba2205647beab0b303ce1a772cc8c78d"
+    },
+    {
+      "file": "sprite-10.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Poção roxa",
+      "seed": 2,
+      "digest": "687e0ded716a232654c4872a51111c8ff6aa84622c91318fa345da381abc52ca"
+    },
+    {
+      "file": "sprite-11.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Poção roxa",
+      "seed": 11,
+      "digest": "7e37be1319a6a78664fe3f0705d0b819ad0565cef505508da79cae176ea2a9fd"
+    },
+    {
+      "file": "sprite-12.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Poção de vidro",
+      "seed": 2,
+      "digest": "0702e00655223f8a5cfb4b0b53fc9dd4abeb7083277e84c058335037a60639ed"
+    },
+    {
+      "file": "sprite-13.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Poção de vidro",
+      "seed": 11,
+      "digest": "24fe25d70c6c65f144eb23e06cf7e3e35cbe1be422603380aec79eaf721571d5"
+    },
+    {
+      "file": "sprite-14.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Árvore",
+      "seed": 2,
+      "digest": "fe4184877ef46f0af24f407af4264332b304bebede18a8888c7a1619b7306862"
+    },
+    {
+      "file": "sprite-15.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Árvore",
+      "seed": 11,
+      "digest": "03d3293a89aef9c05b23595369176d4eef1dc58f4d45883402d8d727efc14908"
+    },
+    {
+      "file": "sprite-16.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Árvore",
+      "seed": 15,
+      "digest": "c11dba8ed3c2a8e39f9bea05bfe55347092ee44502ed50637f43e9582205fd6a"
+    },
+    {
+      "file": "sprite-17.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Planta",
+      "seed": 2,
+      "digest": "1eaf9241e6bf42e4491907db89cd58e0b71802b4c0f9a5bfbae3439b4bc30417"
+    },
+    {
+      "file": "sprite-18.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Planta",
+      "seed": 11,
+      "digest": "04bc690954aa2f2aa03283b1f2f57c7355668aefeeb3de95b75d9575919237af"
+    },
+    {
+      "file": "sprite-19.png",
+      "source": "Pixel Studio. Arte procedural original",
+      "license": "CC0-1.0",
+      "prompt": "Planta",
+      "seed": 15,
+      "digest": "fe0330e6e4aeef28d797bc5b848c608e57491f2af7e50010dee08b0da7552c44"
+    }
+  ]
+}
