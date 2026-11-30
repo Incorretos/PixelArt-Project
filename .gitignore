@@ -1,0 +1,30 @@
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3*
+*.pixelstudio
+build/
+dist/
+*.egg-info/
+/PixelArtStudio.spec
+!examples/*.pixelstudio
+
+# Dados e diagnósticos locais
+.env
+.env.*
+*.log
+*.pstats
+*.zip
+*.zip.part
+!examples/**/*.pixelstudio
+
+# Relatórios de exemplo revisados para publicação
+artifacts/*
+!artifacts/benchmarks/
+artifacts/benchmarks/*
+!artifacts/benchmarks/results.json
+!artifacts/benchmarks/comparison.png
+!artifacts/native-model/
+artifacts/native-model/*
+!artifacts/native-model/evaluation.json
+!artifacts/desktop-smoke-final.json
