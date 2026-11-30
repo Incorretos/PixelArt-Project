@@ -1,5 +1,11 @@
 # Histórico
 
+## Direção artística e poses
+
+- Geração por direção artística com alternativas do Retro Diffusion e preparação de PNGs locais.
+- Comparação 1:1 de alternativas, retoques multimodais com validação por pixel e aplicação pelo editor ou MCP.
+- Poses de repouso, caminhada e ataque com revisão antes da inserção pelo adaptador, ou articulação offline de camadas com pivôs.
+
 ## Limpeza de sprites e animação
 
 - Prévia de grade e paleta com comparação em resolução nativa e ajuste manual.

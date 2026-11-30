@@ -137,6 +137,42 @@ class DesktopTests(unittest.TestCase):
         self.assertEqual(win.doc.state.frame, 0)
         win.stop_play()
 
+    def test_directed_candidates_and_motion_preview_in_desktop(self):
+        win = self.window
+        root = Path(self.root.name)
+        original = np.zeros((32, 32, 4), np.uint8)
+        original[8:24, 12:21] = (39, 145, 140, 255)
+        variant = original.copy()
+        variant[11, 18] = (255, 211, 92, 255)
+        paths = [root / "base.png", root / "variante.png"]
+        for path, pixels in zip(paths, (original, variant)):
+            Image.fromarray(pixels).save(path)
+        with patch.object(QFileDialog, "getOpenFileNames", return_value=(list(map(str, paths)), "")):
+            win.work.import_directed()
+        self.wait_for_job()
+        self.assertEqual(win.work.art_choice.count(), 2)
+        win.work.art_choice.setCurrentIndex(1)
+        win.work.art_compare.setCurrentIndex(1)
+        win.work.show_directed_candidate()
+        np.testing.assert_array_equal(win.work.original, original)
+        np.testing.assert_array_equal(win.work.proposal, variant)
+        win.work.new_from_proposal()
+        self.assertEqual(win.doc.state.name, "variante")
+        self.assertEqual(len(win.doc.state.palette), 2)
+
+        class TestArtist:
+            def animate(self, _pixels, _action, _count, _direction):
+                return [(original, 90), (variant, 135)]
+
+        win.artist = TestArtist()
+        with patch.object(win, "form", return_value=True) as dialogs:
+            win.generate_motion_with_artist()
+            self.wait_for_job()
+        self.assertEqual([call.args[0] for call in dialogs.call_args_list],
+                         ["Gerar poses com IA", "Revisar e inserir poses"])
+        self.assertEqual([frame.duration for frame in win.doc.state.frames[1:]], [90, 135])
+        np.testing.assert_array_equal(win.doc.composite(0), variant)
+
     def test_live_desktop_rpc_updates_canvas_document(self):
         win = self.window
         api = win.live_api = LiveApi(win, 0)

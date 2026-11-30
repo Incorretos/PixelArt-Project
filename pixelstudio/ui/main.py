@@ -19,7 +19,8 @@ from .canvas import Canvas, thumbnail
 from .theme import DARK, LIGHT, icon, stylesheet
 from .widgets import LayerPanel, PalettePanel, Preview, Timeline, button, combo, horizontal, label, spin, tool_button
 from .workspaces import Workspaces, text_output
-from .. import analysis, animation_io, effects, generation, imaging, motion, palette
+from .. import analysis, animation_io, art_direction, effects, generation, imaging, motion, palette, rig
+from ..artist import ACTIONS, RetroDiffusion
 from ..document import Document, LOCKS, matrix
 from ..desktop_mcp import default_workspace
 from ..models import CompatibleVision, load_grid_model
@@ -60,6 +61,7 @@ class Studio(QMainWindow):
         self.workspace = Path(workspace).resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.service = Service(self.workspace)
+        self.artist = None
         self.db = self.service.database
         self.doc = self.demo()
         self.service.document = self.doc
@@ -295,7 +297,8 @@ class Studio(QMainWindow):
         self.ai_state = label("Adaptador multimodal sem configuração", "Muted")
         self.ai_state.setWordWrap(True)
         layout.addWidget(self.ai_state)
-        layout.addWidget(button("Configurar modelo", self.configure_vision))
+        layout.addWidget(button("Configurar revisor visual", self.configure_vision))
+        layout.addWidget(button("Configurar gerador de sprites", self.configure_artist))
         self.ai_instruction = QPlainTextEdit()
         self.ai_instruction.setPlaceholderText("Instrua a IA sobre o que revisar ou corrigir.")
         self.ai_instruction.setMaximumHeight(112)
@@ -481,7 +484,8 @@ class Studio(QMainWindow):
             elif tool == "start_generation_experiment":
                 self.switch(6)
         if tool in {"create_candidate", "generate_variation", "get_experiment_candidate",
-                    "mutate_candidate", "reconstruct_image"} and isinstance(result, dict) and "rgba" in result:
+                    "mutate_candidate", "reconstruct_image", "preview_directed_sprite",
+                    "preview_pixel_review"} and isinstance(result, dict) and "rgba" in result:
             proposal = matrix(result["rgba"])
             scale = next((value for value in (4, 2, 1) if max(proposal.shape[:2]) * value <= 94), 1)
             if max(proposal.shape[:2]) <= 94:
@@ -977,6 +981,93 @@ class Studio(QMainWindow):
             if frames:
                 self.note(f"{len(frames)} poses nativas inseridas na sequência.")
 
+    def generate_rig(self):
+        self.stop_play()
+        action = combo(rig.SLOTS, self.doc.current.clip)
+        count, duration = spin(4, 16, 6), spin(10, 60000, 100, " ms")
+        if not self.form("Poses articuladas", (("Ação", action), ("Quadros", count), ("Duração por quadro", duration))):
+            return
+        name = action.currentText()
+        if len(self.doc.current.layers) < len(rig.SLOTS[name]):
+            self.note("Separe as partes móveis em camadas antes de gerar as poses.")
+            return
+        choices = {slot: combo([f"{i+1} · {layer.name}" for i, layer in enumerate(self.doc.current.layers)])
+                   for slot in rig.SLOTS[name]}
+        for fallback, (slot, widget) in enumerate(choices.items()):
+            index = next((i for i, layer in enumerate(self.doc.current.layers)
+                          if layer.name.casefold() == slot), fallback)
+            widget.setCurrentIndex(index)
+        hint = label("Defina âncoras com os nomes das partes nas propriedades do quadro para controlar os pivôs.")
+        hint.setWordWrap(True)
+        if self.form("Camadas móveis", (*choices.items(), ("", hint))):
+            parts = {slot: widget.currentIndex() for slot, widget in choices.items()}
+            result = self.edit(self.service.generate_rig_animation, name, parts, count.value(), duration.value())
+            if result:
+                self.note(f"{len(result['frames'])} poses articuladas e editáveis.")
+
+    def generate_motion_with_artist(self):
+        if self.artist is None:
+            self.configure_artist()
+            if self.artist is None:
+                return
+        self.stop_play()
+        doc = self.doc
+        if not all(32 <= side <= 256 for side in (doc.width, doc.height)):
+            self.note("Para gerar poses com IA, use de 32 a 256 pixels por eixo.")
+            return
+        pixels = doc.composite()
+        if not pixels[..., 3].any():
+            self.note("Escolha um quadro com o personagem aprovado.")
+            return
+        action, count = combo(ACTIONS), combo(("4", "6", "8", "10", "12", "16"), "6")
+        direction = QLineEdit()
+        direction.setMaxLength(1200)
+        direction.setPlaceholderText("Ex.: passos curtos e capa firme")
+        hint = label("Envia o quadro ativo e a descrição ao Retro Diffusion. A geração usa créditos.")
+        hint.setWordWrap(True)
+        if not self.form("Gerar poses com IA", (("", hint), ("Ação", action), ("Quadros", count), ("Movimento", direction))):
+            return
+        provider, name, total = self.artist, action.currentText(), int(count.currentText())
+        revision, start = doc.revision, doc.state.frame
+        current_colors = doc.state.palette[:256] or [row["rgba"] for row in palette.palette_info(pixels, 16)]
+        fixed = tuple(dict.fromkeys((*color[:3], 255) for color in current_colors))
+        instruction = ("Preserve rosto, roupa, cores, proporções e orientação do personagem de referência. "
+                       + direction.text().strip())
+
+        def calculate():
+            return [(art_direction.prepare(frame, doc.width, doc.height, len(fixed), fixed), duration)
+                    for frame, duration in provider.animate(pixels, name, total, instruction)]
+
+        def show(frames):
+            if self._pose_source_changed(doc, revision, start):
+                return
+            choice = combo([f"Quadro {i+1} · {ms} ms" for i, (_, ms) in enumerate(frames)])
+            before, after, enlarged = label(), label(), label()
+            before.setPixmap(thumbnail(pixels, 1))
+
+            def preview(index):
+                frame = frames[index][0]
+                after.setPixmap(thumbnail(frame, 1))
+                scale = next(n for n in (8, 4, 2, 1) if max(frame.shape[:2])*n <= 256)
+                enlarged.setPixmap(thumbnail(frame, scale))
+
+            choice.currentIndexChanged.connect(preview)
+            preview(0)
+            if self.form("Revisar e inserir poses", (("Base 1:1", before), ("Pose", choice),
+                         ("Quadro 1:1", after), ("Ampliação", enlarged))):
+                if not self._pose_source_changed(doc, revision, start):
+                    indices = self.edit(art_direction.append_poses, doc, frames, name)
+                    if indices:
+                        self.note(f"{len(indices)} poses inseridas. Use Espaço para reproduzir.")
+
+        self.run_job(calculate, show, "Aguardando as poses do gerador…")
+
+    def _pose_source_changed(self, document, revision, frame):
+        changed = self.doc is not document or (self.doc.revision, self.doc.state.frame) != (revision, frame)
+        if changed:
+            self.note("O quadro de referência mudou. Escolha o quadro e gere novamente.")
+        return changed
+
     def normalize_animation(self):
         align = QCheckBox("Usar o pé do quadro ativo como referência")
         align.setChecked(True)
@@ -1063,6 +1154,20 @@ class Studio(QMainWindow):
                 self.ai_state.setText("Modelo: " + instance.model)
                 self.note("Adaptador configurado. Revisões usam o endpoint informado.")
 
+    def configure_artist(self):
+        token = QLineEdit()
+        token.setEchoMode(QLineEdit.EchoMode.Password)
+        token.setPlaceholderText("Chave da API do Retro Diffusion")
+        style = combo(("RD Core", "RD Pro"), "RD Pro" if self.artist and self.artist.style == "rd_pro__default" else "RD Core")
+        hint = label("A chave fica nesta sessão. A configuração sozinha não envia imagens nem usa créditos.")
+        hint.setWordWrap(True)
+        if self.form("Gerador especializado", (("", hint), ("Modelo", style), ("Chave", token))):
+            key = token.text().strip() or (self.artist.token if self.artist else os.getenv("PIXELSTUDIO_RD_API_KEY", ""))
+            instance = self.guard(RetroDiffusion, key, ("rd_core__default", "rd_pro__default")[style.currentIndex()])
+            if instance is not None:
+                self.artist = instance
+                self.note("Gerador preparado para esta sessão.")
+
     def ask_vision(self):
         vision = self.service.vision
         if vision is None:
@@ -1083,9 +1188,7 @@ class Studio(QMainWindow):
         visual = doc.composite()
         context = {"scope": None if region is None else Document._coordinates(region),
                    "locks": self.service.get_locked_regions(), "regions": list(doc.current.regions),
-                   "palette": doc.state.palette,
-                   "preferences": [{"decision": p["decision"], "note": p["note"]}
-                                   for p in self.db.preferences(self.preference_profile.text(), 12)]}
+                   "palette": doc.state.palette}
         def review():
             return vision.review(prompt, visual, {**context, "analysis": analysis.analyze(visual)})
         def show(reviewed):
@@ -1094,17 +1197,11 @@ class Studio(QMainWindow):
             if (doc is not self.doc or (frame, layer, revision) != (doc.state.frame, doc.state.layer, doc.revision)):
                 self.note("O documento mudou enquanto o modelo analisava a imagem.")
                 return
-            from ..document import rgba
-            candidate = active.copy()
-            for x, y, color in reviewed.get("patch", []):
-                doc._coord(x, y)
-                candidate[y, x] = rgba(color)
-            data, changes, rejected = doc.permitted(candidate, region)
-            candidate = active.copy()
-            candidate[changes] = data[changes]
-            if changes.any():
-                self.work.set_comparison(active, candidate, "Proposta multimodal")
-                self.note(f"{int(changes.sum())} pixels sugeridos; {int(rejected.sum())} protegidos.")
+            proposal = art_direction.review_patch(doc, reviewed.get("patch", []), region)
+            if proposal["changed"]:
+                self.work.set_comparison(active, proposal["rgba"], "Proposta multimodal")
+                self.note(f"{len(proposal['changed'])} pixels sugeridos · {len(proposal['blocked'])} bloqueados "
+                          f"· {proposal['invalid']} inválidos.")
             else:
                 self.note("Revisão recebida sem alterações aplicáveis.")
         self.run_job(review, show, "Aguardando revisão multimodal…")

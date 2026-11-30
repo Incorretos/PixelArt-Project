@@ -7,6 +7,8 @@
 - As sequências de demonstração usam poses procedurais, deslocamentos discretos e efeitos. Perspectivas e anatomia redesenhadas para cada direção podem ser editadas quadro a quadro a partir da arte de base.
 - A detecção de grade é heurística. Imagens com células de tamanhos variados podem exigir resolução manual. O apoio automático também é uma estimativa. Defina a âncora `pé` quando gestos, saltos ou efeitos dificultarem localizar o apoio.
 - A importação de atlas do Forge usa quadros PNG e metadados editáveis. Eventos, políticas especiais de reprodução e arquivos de vídeo permanecem no pacote de origem.
+- Os movimentos locais articulam camadas e preservam as partes estáticas. A arte precisa ter as partes móveis separadas e espaço para a pose. A qualidade da animação gerada depende do provedor e da inspeção dos quadros.
+- O adaptador do Retro Diffusion foi testado com respostas simuladas. Uma execução real com credencial e créditos ainda é necessária para verificar latência, formato das respostas da conta e qualidade da geração.
 - O cancelamento é cooperativo entre avaliações. Uma chamada multimodal em andamento termina conforme o timeout do adaptador. O orçamento de modelo usa o custo estimado por chamada informado pelo operador.
 - Os testes multimodais validam o contrato HTTP e o envio de PNG, com endpoint de teste. Avaliações artísticas por modelos reais exigem configuração externa. A inferência ONNX foi verificada com um grafo identidade. Treinamento e fine-tuning com dados reais exigem corpus adequado e validação separada.
 - As medições atuais são de CPU. Backends C++ com pybind11, GPU experimental e comparações com LPIPS dependem de implementação, corpus ou hardware adequado e estão registrados na matriz de rastreabilidade.

@@ -12,6 +12,8 @@ O **MCP ao vivo** abre o estúdio ou reutiliza a janela da pasta autorizada. O c
 
 Em **Geração**, use **Abrir imagem para limpar a grade** para comparar a reconstrução e ajustar a resolução ou a paleta. Em **Animação**, importe um manifesto JSON com as folhas PNG ao lado, ajuste o apoio dos pés, aplique uma paleta ao clipe e adicione brilho, faíscas ou corte em camadas editáveis. [Formatos e ferramentas](docs/API_REFERENCE.md#grade-e-animação)
 
+Para criar um personagem, use **Geração → Gerar alternativas com IA** com o Retro Diffusion configurado, ou **Trazer alternativas PNG** com imagens locais. Compare o resultado em 1:1, escolha a base e use **Painel de IA → Pedir revisão** para propor retoques. Em **Animação**, você pode gerar poses a partir do quadro aprovado ou articular camadas localmente. [Direção artística e poses](docs/API_REFERENCE.md#direção-artística-e-poses)
+
 ## Executar pelo código-fonte
 
 ```powershell

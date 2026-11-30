@@ -12,12 +12,12 @@ A [especificação original](REQUIREMENTS.md) está preservada. A [matriz granul
 | 7. Engenharia reversa | Paleta, adjacência, contornos, contrastes, agrupamentos, forma e hipóteses com confiança | Experimental para inferências |
 | 8. Clusters | Conectividade 4/8, distâncias perceptivas, mapas, remoção, proteção, recoloração e movimento | Testado para operações e medidas |
 | 9. Repositório | Referências com licença, hash, busca, perfis e exportação de conjuntos | Testado |
-| 10. Geração | 21 categorias, construção nativa e condicionada, referência, reconstrução, otimização, integração de modelos e prévia de grade com paleta | Testado localmente. Inferência visual externa depende do operador |
+| 10. Geração | 21 categorias, construção nativa e condicionada, referência, reconstrução, otimização, alternativas por direção artística e prévia de grade com paleta | Testado localmente. O conector externo foi testado com respostas simuladas |
 | 11. Autocorreção | Orçamento, escopo, ranking, ramificações, rollback, histórico e propostas multimodais opcionais | Testado localmente. Resultados do modelo externo precisam de validação |
 | 12. Qualidade | Critérios ponderados, comparação pareada, Pareto, heurísticas e adaptação por preferência | Experimental para qualidade subjetiva |
 | 13. Alternativas | Cinco métodos, cinco tipos de mutação/recombinação, semente e candidatos rejeitados | Testado |
 | 14. Editor | Ferramentas, camadas, proteção, superfícies de revisão, checkpoint e quantização | Testado |
-| 15. Animação | Frames, grupos, oito direções, pivôs, onion skin, linha do tempo, poses, importação PNG + JSON, consistência, efeitos em camadas e exportação | Testado. Anatomia e equipamento exigem avaliação visual aprofundada |
+| 15. Animação | Frames, grupos, oito direções, pivôs, onion skin, linha do tempo, poses articuladas e via gerador externo, importação PNG + JSON, consistência, efeitos em camadas e exportação | Testado localmente. As poses do provedor passaram por testes com respostas simuladas |
 | 16. Preferências | Aprovações, escolhas pareadas, perfil persistente e influência em avaliações futuras | Testado. Aprendizado estatístico experimental |
 | 17. Interface | Sete espaços de trabalho, temas, docks, painel de IA e atividade MCP com destaques, propostas e pausa | Testado |
 | 18. Exportação | PNG, GIF, APNG, ICO, spritesheets, JSON, GPL, datasets, lotes e projeto editável | Testado |
@@ -32,7 +32,7 @@ A [especificação original](REQUIREMENTS.md) está preservada. A [matriz granul
 
 ## Condições das técnicas de expansão
 
-As quatro entregas do [plano de melhorias](PLANO_DE_MELHORIAS.md) estão vinculadas a testes no núcleo, na janela e nas ferramentas de automação. As medições de grade e ancoragem estão em [BENCHMARKS.md](BENCHMARKS.md).
+As entregas do [plano de melhorias](PLANO_DE_MELHORIAS.md) estão vinculadas a testes no núcleo, na janela e nas ferramentas de automação. As medições de grade, ancoragem e retoques estão em [BENCHMARKS.md](BENCHMARKS.md).
 
 O corpus original pequeno permite treinar e validar o modelo categórico de vizinhança. Um modelo neural de difusão, VQ‑VAE, treinamento de redes com arte de produção e validação humana perceptiva rigorosa requerem outros dados, hardware ou estudo controlado. Uma implementação nativa em C++ requer evidência de gargalo que o backend atual não resolve. Comparações com GPU e C++ terão base quando houver dois backends comparáveis. As interfaces e o pipeline mantêm essas técnicas acessíveis como extensões.
 

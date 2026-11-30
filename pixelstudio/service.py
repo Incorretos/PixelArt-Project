@@ -11,7 +11,7 @@ import copy
 
 import numpy as np
 
-from . import analysis, animation_io, effects, experiments, generation, grid, imaging, motion, palette, research
+from . import analysis, animation_io, art_direction, effects, experiments, generation, grid, imaging, motion, palette, research, rig
 from .document import Document, FULL, LOCKS, boolean_mask, matrix, rgba
 from .knowledge import Knowledge
 
@@ -661,6 +661,20 @@ class Service:
         return effects.add_effect(self.document, kind, radius, position, whole_clip)
 
     @tool(True)
+    def generate_rig_animation(self, action: str, parts: dict, count: int = 6, duration: int = 100):
+        """Cria poses articuladas a partir das camadas do quadro ativo."""
+        return {"frames": rig.append_rig(self.document, action, parts, count, duration), "sprite": self.document.metadata()}
+
+    @tool(True)
+    def append_sprite_poses(self, paths: list[str], clip: str, durations: list[int] | None = None):
+        """Insere poses PNG nativas aprovadas no projeto aberto."""
+        if not 2 <= len(paths) <= 24 or durations is not None and len(durations) != len(paths):
+            raise ValueError("Informe 2 a 24 poses e uma duração por arquivo")
+        frames = [(imaging.load_pixels(self.path(path, True)), duration)
+                  for path, duration in zip(paths, durations if durations is not None else [100]*len(paths))]
+        return {"frames": art_direction.append_poses(self.document, frames, clip), "sprite": self.document.metadata()}
+
+    @tool(True)
     def import_reference(self, path: str, name: str, category: str, source: str, license: str):
         """Importa uma referência com origem e licença/autorização declaradas."""
         return self.database.import_reference(imaging.load_pixels(self.path(path, True)), name, category, source, license)
@@ -784,6 +798,25 @@ class Service:
         pixels, info = grid.recover(imaging.load_pixels(self.path(path, True), native=False), colors, width, height)
         return {**info, "rgba": pixels,
                 "images": [imaging.image_data(imaging.preview(pixels, scale)) for scale in (1, 4)]}
+
+    @tool()
+    def preview_directed_sprite(self, path: str, width: int, height: int, colors: int = 16,
+                                fixed_palette: list[list[int]] | None = None):
+        """Prepara um candidato de imagem local na resolução e na paleta escolhidas."""
+        source = imaging.load_pixels(self.path(path, True), native=False)
+        pixels = art_direction.prepare(source, width, height, colors, fixed_palette or ())
+        return {**art_direction.candidate(pixels),
+                "images": [imaging.image_data(imaging.preview(pixels, scale)) for scale in (1, 4)]}
+
+    @tool()
+    def preview_pixel_review(self, patch: list[list], rectangle: list[int] | None = None,
+                             region: str | None = None):
+        """Valida sugestões locais antes de aplicar e preserva os pixels protegidos."""
+        result = art_direction.review_patch(self.document, patch, self._mask(rectangle, region))
+        before = self.document.active.pixels
+        diff = [[x, y, before[y, x].tolist(), result["rgba"][y, x].tolist()] for x, y in result["changed"]]
+        return {**result, "diff": diff,
+                "images": [imaging.image_data(imaging.preview(result["rgba"], scale)) for scale in (1, 4)]}
 
     @tool(True)
     def apply_candidate(self, pixels: list[list], rectangle: list[int] | None = None,
