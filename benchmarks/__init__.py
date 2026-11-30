@@ -1,0 +1,1 @@
+"""Benchmarks locais do núcleo."""

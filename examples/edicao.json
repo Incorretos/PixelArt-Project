@@ -1,0 +1,10 @@
+[
+  {"tool": "create_sprite", "arguments": {"width": 16, "height": 16, "name": "Exemplo de edição"}},
+  {"tool": "apply_transaction", "arguments": {"operations": [
+    {"tool": "draw_pixel_line", "arguments": {"x1": 4, "y1": 12, "x2": 11, "y2": 4, "color": [114, 203, 217, 255]}},
+    {"tool": "set_pixels", "arguments": {"pixels": [[11, 5, [215, 253, 245, 255]], [10, 6, [215, 253, 245, 255]]]}},
+    {"tool": "lock_region", "arguments": {"rectangle": [4, 10, 3, 3]}}
+  ]}},
+  {"tool": "analyze_sprite"},
+  {"tool": "get_locked_regions"}
+]

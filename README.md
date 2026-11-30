@@ -1,1 +1,28 @@
-# PixelArt-Project
+# Pixel Art Intelligence Studio
+
+Estúdio desktop em Python e Qt para editar, analisar e gerar sprites RGBA em resolução nativa. Inclui biblioteca de referências, animação, laboratório de candidatos, histórico reversível e controle por agentes.
+
+## Iniciar no Windows
+
+Abra `Iniciar.cmd` ou `dist/mcp-ao-vivo/PixelArtStudio/PixelArtStudio.exe`. A versão Windows x64 é portátil. Ao mover a distribuição, mantenha os dois executáveis e a pasta `_internal` juntos.
+
+O editor abre um sprite original de demonstração. Abra [lamina.pixelstudio](examples/lamina.pixelstudio) pelo menu **Arquivo** para experimentar frames, checkpoints e regiões protegidas. O modo **Geração** cria propostas originais. No **Laboratório**, uma busca registra candidatos. Você pode compará-los em 1:1 e iniciar outra busca a partir de qualquer versão registrada.
+
+O **MCP ao vivo** abre o estúdio ou reutiliza a janela da pasta autorizada. O canvas acompanha cada lote e **Ferramentas → MCP ao vivo** mostra o cliente, as chamadas e as áreas alteradas. O mesmo painel permite pausar o acesso. Use `PixelArtStudioMcp.exe` na configuração stdio de um cliente MCP. [Configuração e limites de acesso](docs/API_REFERENCE.md#mcp)
+
+## Executar pelo código-fonte
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pixelstudio
+python -m unittest discover -s tests -v
+```
+
+Para executar o treino categórico de demonstração, use `python -m benchmarks.train_demo`. Para análise multimodal, configure o endpoint e o modelo no Painel de IA. A edição, a geração procedural e os experimentos locais funcionam offline.
+
+Consulte [arquitetura](docs/ARCHITECTURE.md), [rastreabilidade](docs/FEATURE_MATRIX.md), [benchmarks](docs/BENCHMARKS.md) e [limites verificados](docs/KNOWN_ISSUES.md). Para refazer o executável com PyInstaller, execute `powershell -ExecutionPolicy Bypass -File packaging/build.ps1`.
+
+
+## Demonstrações
+
+A pasta [examples/demonstracoes](examples/demonstracoes) reúne o rato, as espadas de veneno e as versões da espada de cristal azul em PNG e no formato editável. A distribuição portátil acompanha os avisos das dependências na pasta `Licencas`, junto aos executáveis.
