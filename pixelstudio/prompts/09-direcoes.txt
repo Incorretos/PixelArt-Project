@@ -1,0 +1,11 @@
+Virar um personagem equipado
+
+Cria vistas laterais, frontais, traseiras e diagonais que preservam identidade e equipamento.
+
+PROMPT
+
+Desenhe [personagem] nas direções [lista], sob a mesma câmera e altura. Comece por uma pose neutra em cada direção solicitada. Marque o eixo do rosto, a linha entre os ombros e a mão anatômica de cada item. Ao virar, reconstrua o que entra e sai de vista. Numa vista traseira, por exemplo, fecho, capuz e avesso do escudo podem ocupar o lugar da fivela e do emblema frontal. Use a projeção do chão para orientar as botas.
+
+Monte uma tira de virada e cubra os rostos. A troca de direção ainda deve ser percebida pelos pés, ombros e objetos. Se usar espelhamento como esboço, restaure a posição dos itens, a orientação dos símbolos e os reflexos segundo a luz escolhida para a cena. Em diagonais, desenhe a largura aparente do escudo e o encurtamento da lâmina. Conserve a mesma altura de câmera ao longo das vistas.
+
+Leve essas poses ao movimento pedido. Confira o mesmo instante de apoio ou de impacto em todas as direções. Entregue cada direção com nome inequívoco, mesma célula e origem compatível. Mostre uma linha de poses neutras para comparação.

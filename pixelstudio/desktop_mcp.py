@@ -27,8 +27,27 @@ def endpoint_file(workspace):
 
 
 def desktop_registry(read_only=False):
-    return {name: spec for name, spec in Service.registry().items()
-            if name not in EXCLUDED and (not read_only or spec["annotations"]["readOnlyHint"])}
+    registry = {name: spec for name, spec in Service.registry().items()
+                if name not in EXCLUDED and (not read_only or spec["annotations"]["readOnlyHint"])}
+    if not read_only:
+        registry["show_sprite_prompt"] = {
+            "name": "show_sprite_prompt",
+            "description": "Preenche o configurador de prompts na janela e devolve o pedido por folha.",
+            "inputSchema": registry["build_sprite_prompt"]["inputSchema"],
+            "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
+        }
+        registry["set_animation_playback"] = {
+            "name": "set_animation_playback",
+            "description": "Reproduz ou pausa na janela visível. Ao iniciar, scope=all toca a linha do tempo inteira; "
+                           "o padrão scope=clip toca a ação e direção do quadro atual.",
+            "inputSchema": {"type": "object", "properties": {
+                                "playing": {"type": "boolean"},
+                                "scope": {"type": "string", "enum": ["clip", "all"], "default": "clip"},
+                            },
+                            "required": ["playing"], "additionalProperties": False},
+            "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True},
+        }
+    return registry
 
 
 def launch_studio(workspace):
@@ -49,9 +68,24 @@ def launch_studio(workspace):
 
 
 class DesktopClient:
-    instructions = ("As ferramentas operam no documento aberto do Pixel Studio. As mudanças aparecem no canvas. "
-                    "Para desenhar em etapas visíveis, use chamadas set_pixels sucessivas. "
-                    "Para uma alteração atômica, use apply_transaction. Caminhos são relativos à pasta autorizada.")
+    instructions = (
+        "O Pixel Studio é um editor de sprites. Quando pedirem um sprite no programa em linguagem natural, use este MCP: "
+        "consulte get_sprite_prompt_options, traduza o pedido para as opções e use show_sprite_prompt para exibir "
+        "o plano na janela. Exemplo: 'cachorro subindo uma árvore' vira subject descrevendo cachorro e tronco e "
+        "actions=['climb']; um item ou pose única vira actions=['still']. Escolha valores adequados se o usuário "
+        "não informar dimensões ou direções. Use build_sprite_prompt se só precisar do texto. "
+        "Para arte gerada, use ImageGen se o cliente disponibilizar essa ferramenta: aprove uma referência consistente, "
+        "gere a grade com o prompt de cada folha e confira visualmente a ordem. Copie os PNGs para o workspace "
+        "autorizado e use review_sprite_prompt_sheets com as opções e caminhos relativos na ordem planejada. "
+        "Revise os avisos de escala e chão e gere novamente só as tomadas com problema. "
+        "Chame import_sprite_prompt_sheets para montar os clipes e review_animation_geometry depois dos ajustes. "
+        "Use preview_animation_strip para inspecionar as poses e "
+        "set_animation_playback para reproduzir na janela, com scope='all' para toda a linha do tempo. "
+        "Use add_clip_effect com uma âncora e um quadro "
+        "de contato se o pedido incluir efeitos. Se o cliente não tiver um gerador de imagens, desenhe com set_pixels "
+        "em chamadas sucessivas, ou informe a limitação. Preserve projetos abertos com edições não salvas. "
+        "Nenhuma ferramenta deste MCP executa o texto do prompt."
+    )
 
     def __init__(self, workspace=None, read_only=False):
         self.workspace = Path(workspace or default_workspace()).resolve()

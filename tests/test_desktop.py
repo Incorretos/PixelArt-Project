@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog
 
@@ -69,6 +69,190 @@ class DesktopTests(unittest.TestCase):
         QTest.mouseRelease(win.canvas, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, end)
         self.assertEqual(int(win.canvas.selection.sum()), 9)
 
+    def test_project_picker_and_save_use_a_separate_project_folder(self):
+        win = self.window
+        root = Path(self.root.name).resolve()
+        self.assertEqual(win.project_folder(), root / "Projetos")
+        folder = root / "Personagens"
+        folder.mkdir()
+        with patch.object(QFileDialog, "getExistingDirectory", return_value=str(folder)):
+            win.choose_project_folder()
+
+        doc = Document(12, 10, "Cavaleiro: prova")
+        doc.frame_settings(110, "Repouso", "L")
+        doc.add_frame(False)
+        doc.frame_settings(165, "Pulo", "L")
+        win.set_doc(doc, dirty=True)
+        project = folder / "Cavaleiro_ prova.pixelstudio"
+        with patch.object(QFileDialog, "getSaveFileName", return_value=(str(project.with_suffix("")), "")) as picker:
+            self.assertTrue(win.save_as())
+        self.assertEqual(Path(picker.call_args.args[2]), project)
+        self.assertEqual(win.path, project)
+
+        png = folder / "Cavaleiro.png"
+        Image.new("RGBA", (12, 10), (1, 2, 3, 124)).save(png)
+        with patch.object(QFileDialog, "getOpenFileName", return_value=(str(png), "")) as picker:
+            win.import_image()
+            self.assertNotIn("*.pixelstudio", picker.call_args.args[3])
+        self.assertIsNone(win.path)
+        self.assertEqual(win.doc.get_pixel(0, 0), [1, 2, 3, 124])
+        self.assertEqual(len(win.doc.state.frames), 1)
+
+        with patch.object(QFileDialog, "getOpenFileName", return_value=(str(project), "")) as picker:
+            win.open_project()
+        self.assertEqual(picker.call_args.args[2:], (str(folder), "Projetos editáveis (*.pixelstudio)"))
+        self.assertEqual(win.path, project)
+        self.assertEqual([(frame.clip, frame.duration) for frame in win.doc.state.frames],
+                         [("Repouso", 110), ("Pulo", 165)])
+
+    def test_pan_tool_drags_the_zoomed_view_without_editing_pixels(self):
+        win = self.window
+        canvas = win.canvas
+        canvas.set_zoom(32)
+        canvas.selection = win.doc.box_mask(3, 4, 6, 5)
+        selection = canvas.selection.copy()
+        pixels, revision = win.doc.composite().copy(), win.doc.revision
+        origin = canvas.rect().center()
+        delta = QPoint(72, -85)
+        win.tool_buttons["pan"].click()
+        self.assertEqual(canvas.cursor().shape(), Qt.CursorShape.OpenHandCursor)
+        QTest.mousePress(canvas, Qt.MouseButton.LeftButton, pos=origin)
+        self.assertEqual(canvas.cursor().shape(), Qt.CursorShape.ClosedHandCursor)
+        QTest.mouseMove(canvas, origin + delta)
+        QTest.mouseRelease(canvas, Qt.MouseButton.LeftButton, pos=origin + delta)
+        self.assertEqual(canvas.offset, delta)
+        self.assertEqual(canvas.cursor().shape(), Qt.CursorShape.OpenHandCursor)
+        self.assertEqual(canvas.zoom, 32)
+
+        win.tool_buttons["pencil"].click()
+        QTest.mousePress(canvas, Qt.MouseButton.MiddleButton, pos=origin)
+        QTest.mouseMove(canvas, origin - delta)
+        QTest.mouseRelease(canvas, Qt.MouseButton.MiddleButton, pos=origin - delta)
+        self.assertEqual(canvas.offset, QPoint())
+        self.assertEqual(canvas.cursor().shape(), Qt.CursorShape.CrossCursor)
+        self.assertEqual(win.doc.revision, revision)
+        self.assertFalse(win.dirty)
+        np.testing.assert_array_equal(canvas.selection, selection)
+        np.testing.assert_array_equal(win.doc.composite(), pixels)
+
+    def test_prompt_catalog_search_preview_and_copy(self):
+        win = self.window
+        page = win.prompt_page
+        clipboard = self.app.clipboard()
+        original_clipboard = clipboard.text()
+        doc, revision = win.doc, win.doc.revision
+        with patch("pixelstudio.ui.prompt_page.QDesktopServices.openUrl", return_value=True) as open_url:
+            page.open_folder()
+        folder = Path(self.root.name) / "local" / "prompts"
+        self.assertTrue(folder.is_dir())
+        self.assertEqual(Path(open_url.call_args.args[0].toLocalFile()).resolve(), folder.resolve())
+        (folder / "01-direcao-e-escala.txt").write_text(
+            "Revisão da lâmina\n\nVerifica brilho e contorno.\n\nPROMPT\n\n<b>Confira</b> a ponta.\n", encoding="utf-8"
+        )
+        (folder / "quebrado.txt").write_text("Arquivo sem cabeçalho", encoding="utf-8")
+        (folder / "ignorado.py").write_text("raise Exception('Não executar')", encoding="utf-8")
+        win.mode_buttons[win.prompts_mode].click()
+        self.assertEqual(win.stack.currentWidget(), page)
+        page.tabs.setCurrentWidget(page.library)
+        self.assertEqual(page.list.count(), 18)
+        self.assertIn("quebrado.txt", page.status.toolTip())
+        page.origin.setCurrentIndex(1)
+        self.assertEqual(page.list.count(), 17)
+        page.search.setText("pulo duplo")
+        self.assertGreaterEqual(page.list.count(), 1)
+        self.assertIn("pulo duplo", page.preview.toPlainText().lower())
+        page.origin.setCurrentIndex(2)
+        self.assertFalse(page.copy_button.isEnabled())
+        page.search.setText("lamina contorno")
+        self.assertEqual(page.title.text(), "Revisão da lâmina")
+        self.assertEqual(page.summary.text(), "Verifica brilho e contorno.")
+        self.assertTrue(page.preview.isReadOnly())
+        self.assertEqual(clipboard.text(), original_clipboard)
+        with patch("pixelstudio.ui.prompt_page.QApplication.clipboard") as copy_target:
+            page.copy_button.click()
+        copy_target.return_value.setText.assert_called_once_with("<b>Confira</b> a ponta.")
+        self.assertIs(win.doc, doc)
+        self.assertEqual(win.doc.revision, revision)
+
+    def test_visual_prompt_builder_updates_sheets_and_leaves_editor_intact(self):
+        win = self.window
+        doc = win.doc
+        page = win.prompt_page
+        win.mode_buttons[win.prompts_mode].click()
+        self.assertTrue(win.left_dock.isHidden())
+        builder = page.builder
+        self.assertEqual(builder.subject.text(), "")
+        self.assertFalse(builder.copy_button.isEnabled())
+        builder.subject.setText("Cavaleiro com elmo de leão-marinho")
+        self.assertEqual(builder.draft["total_frames"], 6)
+        builder.directions["O"].setChecked(True)
+        builder.effects["landing_dust"].setChecked(True)
+        builder.sheets.setValue(2)
+        self.assertEqual(builder.draft["total_frames"], 12)
+        self.assertEqual(builder.sheet.count(), 3)
+        self.assertIn("A poeira nasce no contato", builder.preview.toPlainText())
+        builder.sheet.setCurrentIndex(2)
+        self.assertIn("esquerda", builder.preview.toPlainText())
+        self.assertNotIn("direita, poses", builder.preview.toPlainText())
+        builder.actions["jump"].click()
+        self.assertFalse(builder.copy_button.isEnabled())
+        self.assertFalse(builder.effects["landing_dust"].isEnabled())
+        builder.actions["climb"].click()
+        self.assertTrue(builder.copy_button.isEnabled())
+        self.assertNotIn("A poeira nasce", builder.preview.toPlainText())
+        win.switch(0)
+        self.assertFalse(win.left_dock.isHidden())
+        self.assertIs(win.doc, doc)
+        self.assertFalse(win.dirty)
+
+    def test_prompt_builder_applies_one_frame_count_to_selected_movements(self):
+        win = self.window
+        win.switch(win.prompts_mode)
+        builder = win.prompt_page.builder
+        builder.subject.setText("Cavaleiro com elmo de leão-marinho")
+        for key in ("still", "walk"):
+            builder.actions[key].click()
+        for key in ("O", "S"):
+            builder.directions[key].click()
+        builder.batch_count.setValue(10)
+        builder.apply_count_button.click()
+        self.assertEqual(builder.draft["options"]["frames_per_action"], {"still": 1, "walk": 10, "jump": 10})
+        self.assertEqual(builder.counts["run"].value(), 8)
+        self.assertEqual(builder.draft["total_frames"], 63)
+        self.assertEqual(len(builder.draft["sheets"]), 6)
+        builder.counts["jump"].setValue(8)
+        self.assertEqual(builder.draft["total_frames"], 57)
+
+        for key in ("run", "attack"):
+            builder.actions[key].click()
+        builder.batch_count.setValue(16)
+        before = builder.draft
+        builder.apply_count_button.click()
+        self.assertIs(builder.draft, before)
+        self.assertIn("195 quadros", builder.status.text())
+
+    def test_prompt_library_distinguishes_guides_from_complete_examples(self):
+        win = self.window
+        win.switch(win.prompts_mode)
+        page = win.prompt_page
+        page.builder.subject.setText("Cavaleiro com elmo de leão-marinho")
+        page.tabs.setCurrentWidget(page.library)
+        page.search.setText("gato cavaleiro")
+        self.assertIn("Exemplo", page.usage.text())
+        self.assertTrue(page.copy_button.isEnabled())
+        self.assertTrue(page.configure_button.isHidden())
+        page.search.setText("animar pulo e pulo duplo")
+        self.assertIn("Guia opcional", page.usage.text())
+        page.configure_button.click()
+        self.assertIs(page.tabs.currentWidget(), page.builder)
+        text = page.builder.preview.toPlainText()
+        self.assertIn("Assunto: Cavaleiro com elmo de leão-marinho.", text)
+        self.assertIn("Guia de técnica opcional", text)
+        self.assertNotIn("gato cavaleiro", text)
+        page.builder.remove_template.click()
+        self.assertIsNone(page.builder.draft["template"])
+        self.assertEqual(page.builder.draft["total_frames"], 6)
+
     def test_analysis_generation_timeline_and_save(self):
         win = self.window
         for i in range(7):
@@ -124,8 +308,13 @@ class DesktopTests(unittest.TestCase):
         self.assertTrue(win.dirty)
         self.assertEqual(win.timeline.frames.count(), 2)
         self.assertEqual([frame.duration for frame in win.doc.state.frames], [75, 140])
-        with patch.object(win, "form", return_value=True):
+        def align_all(title, fields):
+            fields[0][1].setCurrentIndex(2)
+            return True
+
+        with patch.object(win, "form", side_effect=align_all):
             win.normalize_animation()
+        with patch.object(win, "form", return_value=True):
             win.add_animation_effect()
         np.testing.assert_array_equal(win.doc.composite(1), sprite)
         np.testing.assert_array_equal(win.doc.current.layers[0].pixels, sprite)
@@ -136,6 +325,44 @@ class DesktopTests(unittest.TestCase):
         win.play_next()
         self.assertEqual(win.doc.state.frame, 0)
         win.stop_play()
+
+    def test_playback_scope_keeps_order_duration_and_clip_direction(self):
+        win = self.window
+        doc = Document(16, 16)
+        doc.frame_settings(350, "Pose única", "L", {})
+        for duration, direction in ((310, "L"), (420, "O"), (530, "L")):
+            doc.add_frame(False)
+            doc.frame_settings(duration, "Pulo", direction, {})
+        win.set_doc(doc)
+        win.select_frame(1)
+        revision = doc.revision
+        timeline, animation_scope = win.timeline, win.work.animation_playback_scope
+        self.assertEqual(timeline.playback_scope.currentData(), "clip")
+        timeline.play_button.click()
+        self.assertEqual(win.play_timer.interval(), 310)
+        self.assertEqual(timeline.play_button.accessibleName(), "Pausar (Espaço)")
+        for index, duration in ((3, 530), (1, 310)):
+            win.play_next()
+            self.assertEqual(doc.state.frame, index)
+            self.assertEqual(win.play_timer.interval(), duration)
+
+        animation_scope.setCurrentIndex(animation_scope.findData("all"))
+        self.assertEqual(timeline.playback_scope.currentText(), "Todos os quadros")
+        self.assertTrue(win.playing)
+        for index, duration in ((2, 420), (3, 530), (0, 350), (1, 310)):
+            win.play_next()
+            self.assertEqual(doc.state.frame, index)
+            self.assertEqual(timeline.frames.currentRow(), index)
+            self.assertEqual(win.play_timer.interval(), duration)
+
+        timeline.play_button.click()
+        self.assertFalse(win.play_timer.isActive())
+        self.assertEqual(timeline.play_button.accessibleName(), "Reproduzir (Espaço)")
+        win.select_frame(0)
+        timeline.play_button.click()
+        self.assertTrue(win.playing)
+        self.assertEqual(doc.revision, revision)
+        self.assertFalse(win.dirty)
 
     def test_directed_candidates_and_motion_preview_in_desktop(self):
         win = self.window
@@ -257,6 +484,29 @@ class DesktopTests(unittest.TestCase):
         self.assertIn(MODERN, modern[0]["supportedVersions"])
         self.assertEqual(modern[-1]["structuredContent"]["rgba"], [70, 90, 100, 255])
         self.assertIn("Agente B", win.mcp_events.item(0).text())
+        shown = run_message([call("show_sprite_prompt", {
+            "options": {"subject": "Cachorro subindo uma árvore", "actions": ["climb"], "sheet_count": 2}
+        })])[-1]
+        self.assertFalse(shown["isError"])
+        self.assertEqual(win.stack.currentWidget(), win.prompt_page)
+        self.assertEqual(win.prompt_page.builder.preview.toPlainText(), shown["structuredContent"]["prompt"])
+        clip = run_message([
+            call("assemble_animation_clip", {"clip": "Defesa", "direction": "L", "sources": [0, 0]}),
+            call("set_animation_playback", {"playing": True}),
+        ])
+        self.assertEqual(clip[0]["structuredContent"]["frames"], [1, 2])
+        self.assertTrue(clip[1]["structuredContent"]["playing"])
+        self.assertEqual(clip[1]["structuredContent"]["scope"], "clip")
+        self.assertTrue(win.playing)
+        whole = run_message([call("set_animation_playback", {"playing": True, "scope": "all"})])[-1]
+        self.assertEqual(whole["structuredContent"]["scope"], "all")
+        self.assertEqual(win.timeline.playback_scope.currentData(), "all")
+        invalid = run_message([call("set_animation_playback", {"playing": True, "scope": "invalid"})])[-1]
+        self.assertTrue(invalid["isError"])
+        self.assertEqual(win.timeline.playback_scope.currentData(), "all")
+        stopped = run_message([call("set_animation_playback", {"playing": False})])
+        self.assertFalse(stopped[-1]["structuredContent"]["playing"])
+        self.assertFalse(win.playing)
         self.assertTrue(run_message([call("export_sprite", {"path": "../fora.png"})])[-1]["isError"])
         self.assertTrue(run_message([call("export_sprite", {"path": "programa.py", "kind": "png"})])[-1]["isError"])
         self.assertTrue(run_message([call("start_generation_experiment", {"config": {"model_calls": 1}})])[-1]["isError"])

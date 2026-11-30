@@ -1,0 +1,13 @@
+Animar pulo e pulo duplo
+
+Constrói impulso, suspensão e aterrissagem com mudanças visíveis de pose.
+
+PROMPT
+
+Anime [personagem] em [dimensões e vista]. Crie primeiro um pulo simples. Desenhe a pelve baixando entre os pés na preparação, o tornozelo e o joelho estendendo na saída, uma perna recolhida na subida, a silhueta compacta no ápice, uma bota procurando o chão na queda e a pelve descendo depois do primeiro contato. Mostre o pequeno reajuste de equilíbrio ao voltar à guarda. Capacete e placas mantêm sua estrutura. Faça dobras e sobreposições onde o corpo flexiona.
+
+Em uma prévia independente, dê à subida maior distância por unidade de tempo logo após o impulso e menor perto do ápice. Acelere a descida. Se a altura vier da física do jogo, mantenha a origem do clipe compatível com ela e aplique o arco só à demonstração. Use toda a extensão prevista da bota à ponta da orelha para escolher a margem.
+
+No pulo duplo, produza um segundo gesto ainda no ar. Por exemplo, abra as pernas após o primeiro ápice, contraia o tronco, recolha a perna oposta e lance a capa para baixo ao ganhar altura. Mostre o instante em que a trajetória muda. Guarde o contato e a compressão contra o chão para a aterrissagem real.
+
+Compare impulso, ápice e queda primeiro no chão de referência e depois com os quadris alinhados. Na segunda comparação, joelhos, botas e inclinação do tronco ainda devem distinguir as três poses. Se coincidirem, redesenhe os extremos. Entregue os clipes simples e duplo quando pedidos, durações e uma faixa com as poses principais em 1×.

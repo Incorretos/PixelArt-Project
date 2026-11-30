@@ -1,0 +1,13 @@
+Desenhar para o tamanho do jogo
+
+Escolhe o que precisa ser legível em cada resolução e produz uma pose ou objeto de referência.
+
+PROMPT
+
+Crie [sujeito] para [uso], em [largura × altura] pixels nativos. Use a vista, a luz e as cores da referência aprovada, se houver. Se faltarem escolhas artísticas, proponha uma solução coerente com o uso e siga com ela. Diferencie o tamanho da célula da altura que o sujeito ocupa dentro dela. Reserve espaço para o que chega mais longe, como a ponta da espada num golpe.
+
+Faça três miniaturas do mesmo sujeito variando uma decisão de desenho: por exemplo, orelhas largas ou estreitas, capa aberta ou fechada, lâmina inclinada ou vertical. Compare as silhuetas em uma única cor. Escolha a que comunica melhor a função no tamanho de uso. Construa o volume com três massas de luminosidade antes de abrir novos tons. Dê o maior contraste ao ponto que deve atrair o olhar.
+
+Adapte o desenho à grade. Em 12–16 px, use o espaço para o gesto e um sinal de identidade. Em 24–32 px, separe os volumes que precisam se distinguir. Em 48–64 px, decida onde cabe uma junta, expressão ou mudança de material. Em 96–160 px ou mais, desenhe planos, articulações e dobras que justifiquem a resolução extra. Essas faixas orientam a composição. Uma adaga comprida e uma poção redonda podem precisar de telas retangulares diferentes.
+
+Se forem pedidas duas resoluções, redesenhe a menor a partir da silhueta. Mostre ambas em 1×. Reserve a ampliação inteira por vizinho mais próximo para inspecionar os pixels. Entregue o desenho escolhido, o tamanho de tela e a altura ou largura ocupada.

@@ -5,9 +5,11 @@ from threading import Event, Thread
 
 from PySide6.QtCore import QObject, Signal, Slot
 
+from ..motion import clip_frames
 from ..transport import http_server
 
-REPLACE = {"create_sprite", "load_sprite", "import_spritesheet", "import_animation", "resume_work_session"}
+REPLACE = {"create_sprite", "load_sprite", "import_spritesheet", "import_animation", "import_sprite_prompt_sheets",
+           "resume_work_session"}
 DESKTOP_EXCLUDED = {"review_with_vision", "refine_with_grid_model", "generate_batch"}
 
 
@@ -17,6 +19,28 @@ def apply_window_tool(studio, method, arguments, writing):
     revision, frame, layer = prior.revision, prior.state.frame, prior.state.layer
     if writing and prior._before is not None:
         raise ValueError("Conclua a operação em curso no editor")
+    if method == "show_sprite_prompt":
+        recipe = studio.service.call("build_sprite_prompt", arguments)
+        studio.switch(studio.prompts_mode)
+        studio.prompt_page.show_draft(recipe)
+        return recipe
+    if method == "set_animation_playback":
+        if set(arguments) - {"playing", "scope"} or type(arguments.get("playing")) is not bool:
+            raise ValueError("Informe playing como verdadeiro ou falso")
+        scope = arguments.get("scope", "clip")
+        if scope not in ("clip", "all"):
+            raise ValueError("Informe scope como clip ou all")
+        if arguments["playing"]:
+            frames = prior.state.frames if scope == "all" else clip_frames(prior)
+            if len(frames) < 2:
+                raise ValueError("São necessários pelo menos dois quadros no escopo selecionado")
+            studio.set_playback_scope(scope)
+            if not studio.playing:
+                studio.start_play()
+        else:
+            studio.stop_play()
+        return {"playing": studio.playing, "scope": studio.playback_scope,
+                "clip": prior.current.clip, "direction": prior.current.direction}
     if method in REPLACE and studio.dirty:
         raise ValueError("Salve o projeto atual no estúdio antes de substituí-lo remotamente")
     result = studio.service.call(method, arguments)
@@ -25,7 +49,7 @@ def apply_window_tool(studio, method, arguments, writing):
         path = arguments.get("path") if method == "load_sprite" else (
             result.get("state", {}).get("project_path") if method == "resume_work_session" else None)
         saved = studio.service.path(path) if path and path.lower().endswith(".pixelstudio") else None
-        studio.set_doc(current, path=saved, dirty=method in {"create_sprite", "import_spritesheet", "import_animation"})
+        studio.set_doc(current, path=saved, dirty=method != "load_sprite" and method != "resume_work_session")
     elif (revision, frame, layer) != (current.revision, current.state.frame, current.state.layer):
         studio.dirty |= current.revision != revision
         if frame != current.state.frame:

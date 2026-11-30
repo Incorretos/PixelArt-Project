@@ -4,6 +4,7 @@ from time import monotonic, strftime
 from uuid import uuid4
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from .canvas import Canvas, thumbnail
+from .prompt_page import PromptPage
 from .theme import DARK, LIGHT, icon, stylesheet
 from .widgets import LayerPanel, PalettePanel, Preview, Timeline, button, combo, horizontal, label, spin, tool_button
 from .workspaces import Workspaces, text_output
@@ -26,11 +28,12 @@ from ..desktop_mcp import default_workspace
 from ..models import CompatibleVision, load_grid_model
 from ..service import Service
 
-MODES = ("Editor", "Análise", "Biblioteca", "Geração", "Comparação", "Animação", "Laboratório")
+MODES = ("Editor", "Análise", "Biblioteca", "Geração", "Comparação", "Animação", "Laboratório", "Prompts")
 TOOLS = (
     ("pencil", "Lápis", "B"), ("eraser", "Borracha", "E"), ("dropper", "Conta-gotas", "I"),
     ("fill", "Preencher", "G"), ("line", "Linha", "L"), ("rect", "Seleção retangular", "M"),
-    ("lasso", "Seleção livre", "A"), ("move", "Mover pixels", "V"), ("shade", "Sombra", "D"),
+    ("lasso", "Seleção livre", "A"), ("move", "Mover pixels", "V"), ("pan", "Mover vista", "H"),
+    ("shade", "Sombra", "D"),
 )
 
 
@@ -52,6 +55,9 @@ class Job(QThread):
 
 
 class Studio(QMainWindow):
+    playback_scope_changed = Signal(str)
+    playback_changed = Signal(bool)
+
     def __init__(self, workspace=None, restore_settings=True):
         super().__init__()
         self.settings = QSettings("PixelStudio", "PixelArtIntelligenceStudio")
@@ -60,6 +66,8 @@ class Studio(QMainWindow):
             workspace = default_workspace()
         self.workspace = Path(workspace).resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
+        folder = self.settings.value("projects/folder", "", type=str) if restore_settings else ""
+        self._project_folder = Path(folder) if folder else None
         self.service = Service(self.workspace)
         self.artist = None
         self.db = self.service.database
@@ -73,6 +81,7 @@ class Studio(QMainWindow):
         self.mcp_host = None
         self._last_mcp_activity = -float("inf")
         self.tool_buttons = {}
+        self._prompt_docks = None
         self._clipboard = None
         self._theme = self.settings.value("theme", "dark") if restore_settings else "dark"
         self.colors = DARK if self._theme == "dark" else LIGHT
@@ -94,6 +103,8 @@ class Studio(QMainWindow):
         self.play_timer.setSingleShot(True)
         self.play_timer.timeout.connect(self.play_next)
         self.playing = False
+        self.playback_scope = "clip"
+        self.play_group = None
         self.stack.addWidget(self._editor())
         self.work = Workspaces(self)
         for widget in (self.work.analysis_page, self.work.library_page, self.work.generation_page,
@@ -102,6 +113,8 @@ class Studio(QMainWindow):
             scroll.setWidgetResizable(True)
             scroll.setWidget(widget)
             self.stack.addWidget(scroll)
+        self.prompt_page = PromptPage(self)
+        self.prompts_mode = self.stack.addWidget(self.prompt_page)
         self.setCentralWidget(self.stack)
         self.left_dock = self.dock("Ferramentas", self._tools(), Qt.DockWidgetArea.LeftDockWidgetArea)
         self.right_dock = self.dock("Inspetor", self._inspector(), Qt.DockWidgetArea.RightDockWidgetArea)
@@ -163,12 +176,12 @@ class Studio(QMainWindow):
         bar.setMinimumHeight(51)
         row = horizontal()
         row.setContentsMargins(13, 5, 12, 5)
-        row.setSpacing(7)
+        row.setSpacing(3)
         logo = label()
         logo.setPixmap(icon("logo").pixmap(23, 23))
         row.addWidget(logo)
         row.addWidget(label("Pixel Art Intelligence Studio", "StudioTitle"))
-        row.addSpacing(14)
+        row.addSpacing(8)
         modes = QButtonGroup(self)
         modes.setExclusive(True)
         self.mode_buttons = []
@@ -203,7 +216,7 @@ class Studio(QMainWindow):
         top.setContentsMargins(13, 6, 11, 6)
         top.addStretch()
         top.addWidget(tool_button("new", "Novo projeto (Ctrl+N)", self.new))
-        top.addWidget(tool_button("open", "Abrir (Ctrl+O)", self.open))
+        top.addWidget(button("Abrir projeto", self.open_project, glyph="open"))
         top.addWidget(tool_button("save", "Salvar (Ctrl+S)", self.save))
         project.setLayout(top)
         layout.addWidget(project)
@@ -244,6 +257,8 @@ class Studio(QMainWindow):
         group.setExclusive(True)
         for key, title, shortcut in TOOLS:
             control = tool_button(key, f"{title} ({shortcut})", lambda checked=False, kind=key: self.choose_tool(kind), True)
+            if key == "pan":
+                control.setToolTip("Mover vista (H). Arraste para navegar. O botão do meio funciona em qualquer ferramenta.")
             control.setProperty("tool", True)
             control.setText(title)
             control.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
@@ -339,8 +354,11 @@ class Studio(QMainWindow):
     def _menus(self):
         files = self.menu.addMenu("Arquivo")
         self._action(files, "Novo sprite…", self.new, "Ctrl+N")
-        self._action(files, "Abrir…", self.open, "Ctrl+O")
+        self._action(files, "Abrir projeto…", self.open_project, "Ctrl+O")
+        self._action(files, "Escolher pasta de projetos…", self.choose_project_folder)
         self._action(files, "Abrir exemplo original", self.open_demo)
+        files.addSeparator()
+        self._action(files, "Importar imagem…", self.import_image)
         self._action(files, "Importar spritesheet…", self.import_sheet)
         self._action(files, "Importar animação (JSON + PNG)…", self.import_animation)
         self._action(files, "Abrir imagem para limpar a grade…", self.work.choose_grid_image)
@@ -389,6 +407,14 @@ class Studio(QMainWindow):
         self._action(None, "Próximo", lambda: self.change_frame(1), "Alt+Right")
 
     def switch(self, index):
+        if index == self.prompts_mode:
+            if self._prompt_docks is None:
+                self._prompt_docks = self.saveState()
+                for dock in (self.left_dock, self.right_dock, self.timeline_dock, self.ai_dock, self.mcp_dock):
+                    dock.hide()
+        elif self._prompt_docks is not None:
+            self.restoreState(self._prompt_docks)
+            self._prompt_docks = None
         self.stack.setCurrentIndex(index)
         self.mode_buttons[index].setChecked(True)
         if index == 2:
@@ -400,6 +426,8 @@ class Studio(QMainWindow):
             self.timeline_dock.show()
         elif index == 6:
             self.guard(self.work.refresh_styles)
+        elif index == self.prompts_mode:
+            self.prompt_page.refresh()
         elif index == 0:
             self.canvas.setFocus()
 
@@ -456,7 +484,8 @@ class Studio(QMainWindow):
                 self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
             self.raise_()
             self.activateWindow()
-            self.open_mcp_panel()
+            if self.stack.currentIndex() != self.prompts_mode and tool != "show_sprite_prompt":
+                self.open_mcp_panel()
         self._last_mcp_activity = monotonic()
         self.mcp_status.setText("Executando")
         prefix = f"{strftime('%H:%M:%S')}  {client}  ·  {tool}"
@@ -612,8 +641,10 @@ class Studio(QMainWindow):
         self.update_all()
 
     def choose_tool(self, kind):
+        if not self.canvas.set_tool(kind):
+            self.tool_buttons[self.canvas.tool].setChecked(True)
+            return
         self.switch(0)
-        self.canvas.tool = kind
         self.tool_buttons[kind].setChecked(True)
         self.active_tool_label.setText(next(title for key, title, _ in TOOLS if key == kind))
 
@@ -696,21 +727,46 @@ class Studio(QMainWindow):
                                   alpha_mode=("gradual", "binary")[alpha.currentIndex()]), dirty=True)
             self.switch(0)
 
-    def open(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Abrir sprite ou projeto", "",
-                                               "Pixel Studio e imagens (*.pixelstudio *.png *.webp *.bmp *.gif *.ico);;Todos (*)")
-        if path and self.can_replace():
-            if path.lower().endswith(".pixelstudio"):
-                doc = self.guard(imaging.load_project, path)
-                editable = True
-            else:
-                pixels = self.guard(imaging.load_pixels, path)
-                if pixels is None:
-                    return
-                doc = Document(pixels.shape[1], pixels.shape[0], Path(path).stem, pixels)
-                editable = False
-            if doc is not None:
-                self.set_doc(doc, Path(path) if editable else None)
+    def project_folder(self):
+        if self._project_folder is not None and self._project_folder.is_dir():
+            return self._project_folder
+        folder = self.workspace / "Projetos"
+        try:
+            folder.mkdir(exist_ok=True)
+        except OSError:
+            return self.workspace
+        return folder
+
+    def choose_project_folder(self):
+        folder = QFileDialog.getExistingDirectory(self, "Escolher pasta de projetos", str(self.project_folder()))
+        if folder:
+            self._project_folder = Path(folder)
+            if self.restore_settings:
+                self.settings.setValue("projects/folder", folder)
+            self.note("Pasta de projetos selecionada.")
+
+    def open_project(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Abrir projeto", str(self.project_folder()),
+                                              "Projetos editáveis (*.pixelstudio)")
+        if not path:
+            return
+        project = Path(path)
+        if project.suffix.lower() != ".pixelstudio":
+            self.note("Escolha um arquivo .pixelstudio ou use Arquivo → Importar imagem.")
+            return
+        doc = self.guard(imaging.load_project, project)
+        if doc is not None and self.can_replace():
+            self.set_doc(doc, project)
+            self.switch(0)
+            self.note(f"Projeto aberto · {len(doc.state.frames)} quadros.")
+
+    def import_image(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Importar imagem como sprite", str(self.workspace),
+                                              "Imagens (*.png *.webp *.gif *.bmp *.jpg *.jpeg *.ico *.tif *.tiff *.tga)")
+        if path:
+            pixels = self.guard(imaging.load_pixels, path)
+            if pixels is not None and self.can_replace():
+                self.set_doc(Document(pixels.shape[1], pixels.shape[0], Path(path).stem, pixels))
                 self.switch(0)
 
     def import_sheet(self):
@@ -727,7 +783,9 @@ class Studio(QMainWindow):
                     self.switch(5)
 
     def import_animation(self):
-        path, _ = QFileDialog.getOpenFileName(self, "Manifesto de animação", "", "Manifestos (*.json)")
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Importar animação do estúdio, Forge ou PixelFX", "", "Manifestos (*.json)"
+        )
         if path:
             self.run_job(lambda: animation_io.import_animation(path), self._show_imported_animation,
                          "Lendo quadros e metadados…")
@@ -737,6 +795,13 @@ class Studio(QMainWindow):
             self.set_doc(document, dirty=True)
             self.switch(5)
             self.note(f"{len(document.state.frames)} quadros editáveis importados.")
+            return True
+        return False
+
+    def show_reviewed_prompt_animation(self, result):
+        document, review = result
+        if self._show_imported_animation(document):
+            self.work.show_pose_review(review)
 
     def open_demo(self):
         if self.can_replace():
@@ -759,9 +824,10 @@ class Studio(QMainWindow):
         return self._save(self.path) if self.path is not None else self.save_as()
 
     def save_as(self):
-        value, _ = QFileDialog.getSaveFileName(self, "Salvar projeto", self.doc.state.name + ".pixelstudio",
-                                                "Projeto editável (*.pixelstudio)")
-        return self._save(value if value.endswith(".pixelstudio") else value + ".pixelstudio") if value else False
+        name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", self.doc.state.name).strip(" .") or "Sem título"
+        target = self.project_folder() / (name + ".pixelstudio")
+        value, _ = QFileDialog.getSaveFileName(self, "Salvar projeto", str(target), "Projeto editável (*.pixelstudio)")
+        return self._save(value if value.lower().endswith(".pixelstudio") else value + ".pixelstudio") if value else False
 
     def export(self):
         kinds = {"PNG (*.png)": "png", "Spritesheet PNG + JSON (*.png)": "sheet", "GIF animado (*.gif)": "gif",
@@ -1069,13 +1135,14 @@ class Studio(QMainWindow):
         return changed
 
     def normalize_animation(self):
-        align = QCheckBox("Usar o pé do quadro ativo como referência")
-        align.setChecked(True)
+        align = combo(("Manter posições", "Só contatos marcados (vertical)", "Todos os quadros (horizontal e vertical)"))
+        align.setCurrentIndex(1 if "apoio" in self.doc.current.anchors else 0)
         colors = spin(0, 256, 0)
         if self.form("Ajustar consistência do clipe", (
-                ("Alinhar", align), ("Cores do quadro ativo (0 = manter)", colors))):
+                ("Alinhar ao quadro atual", align), ("Cores do quadro ativo (0 = manter)", colors))):
             self.stop_play()
-            info = self.edit(self.service.normalize_animation, align.isChecked(), colors.value() or None)
+            info = self.edit(self.service.normalize_animation, align.currentIndex() != 0, colors.value() or None,
+                             align.currentIndex() == 1)
             if info is not None:
                 moved = sum(bool(change["dx"] or change["dy"]) for change in info["shifts"])
                 self.note(f"{moved} quadros movidos · {info['recolored']} pixels recoloridos.")
@@ -1113,26 +1180,51 @@ class Studio(QMainWindow):
         self.canvas.onion = checked
         self.canvas.refresh()
 
+    def set_playback_scope(self, scope):
+        if scope == self.playback_scope:
+            return
+        self.playback_scope = scope
+        self.playback_scope_changed.emit(scope)
+        if self.playing:
+            self.start_play()
+
     def toggle_play(self):
         if self.playing:
             self.stop_play()
-        elif len(self.doc.state.frames) > 1:
-            self.playing = True
-            frame = self.doc.current
-            self.play_group = (frame.clip, frame.direction)
-            self.play_timer.start(frame.duration)
-            self.note("Reproduzindo " + frame.clip + " · " + frame.direction)
         else:
-            self.note("Adicione frames à linha do tempo.")
+            self.start_play()
+
+    def start_play(self):
+        frame = self.doc.current
+        self.play_group = None if self.playback_scope == "all" else (frame.clip, frame.direction)
+        count = len(self.playback_indices())
+        if count < 2:
+            self.stop_play()
+            self.note("São necessários pelo menos dois quadros para reproduzir a seleção.")
+            return
+        self.playing = True
+        self.play_timer.start(frame.duration)
+        self.playback_changed.emit(True)
+        target = f"os {count} quadros" if self.play_group is None else " · ".join(self.play_group)
+        self.note("Reproduzindo " + target)
 
     def stop_play(self):
-        self.playing = False
-        self.play_timer.stop()
+        if self.playing:
+            self.playing = False
+            self.play_timer.stop()
+            self.playback_changed.emit(False)
+            self.note("Reprodução pausada.")
+
+    def playback_indices(self):
+        frames = self.doc.state.frames
+        if self.play_group is None:
+            return range(len(frames))
+        return [i for i, frame in enumerate(frames) if (frame.clip, frame.direction) == self.play_group]
 
     def play_next(self):
         if not self.playing:
             return
-        indices = [i for i, frame in enumerate(self.doc.state.frames) if (frame.clip, frame.direction) == self.play_group]
+        indices = self.playback_indices()
         if len(indices) < 2:
             self.stop_play()
             return
@@ -1294,7 +1386,7 @@ class Studio(QMainWindow):
         self.service.close()
         if self.restore_settings:
             self.settings.setValue("geometry", self.saveGeometry())
-            self.settings.setValue("panels", self.saveState())
+            self.settings.setValue("panels", self._prompt_docks if self._prompt_docks is not None else self.saveState())
             self.settings.setValue("theme", self._theme)
             self.settings.setValue("mcp/follow", self.mcp_follow.isChecked())
         event.accept()

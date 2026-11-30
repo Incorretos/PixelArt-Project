@@ -60,6 +60,18 @@ def combo(values, selected=None):
     return view
 
 
+def playback_scope_picker(studio):
+    view = QComboBox()
+    view.addItem("Clipe atual", "clip")
+    view.addItem("Todos os quadros", "all")
+    view.setCurrentIndex(view.findData(studio.playback_scope))
+    view.setAccessibleName("Quadros a reproduzir")
+    view.setToolTip("Reproduzir o clipe atual ou a linha do tempo inteira.")
+    view.currentIndexChanged.connect(lambda: studio.set_playback_scope(view.currentData()))
+    studio.playback_scope_changed.connect(lambda scope: view.setCurrentIndex(view.findData(scope)))
+    return view
+
+
 def spin(minimum, maximum, value, suffix=""):
     view = QSpinBox()
     view.setRange(minimum, maximum)
@@ -302,7 +314,10 @@ class Timeline(QWidget):
         self.history = QListWidget()
         self.tabs.addTab(self.frames, "Frames")
         self.tabs.addTab(self.history, "Histórico")
-        self.controls = horizontal(tool_button("play", "Reproduzir (Espaço)", studio.toggle_play),
+        self.play_button = tool_button("play", "Reproduzir (Espaço)", studio.toggle_play)
+        studio.playback_changed.connect(self.show_playback_state)
+        self.playback_scope = playback_scope_picker(studio)
+        self.controls = horizontal(self.play_button, self.playback_scope,
                                    tool_button("plus", "Novo frame", lambda: studio.edit(studio.doc.add_frame, False)),
                                    button("Duplicar", lambda: studio.edit(studio.doc.add_frame, True)),
                                    tool_button("minus", "Excluir frame", lambda: studio.edit(studio.doc.remove_frame)),
@@ -313,6 +328,12 @@ class Timeline(QWidget):
         self.controls.addWidget(self.onion)
         layout.addLayout(self.controls)
         layout.addWidget(self.tabs, 1)
+
+    def show_playback_state(self, playing):
+        name = "Pausar (Espaço)" if playing else "Reproduzir (Espaço)"
+        self.play_button.setIcon(icon("pause" if playing else "play"))
+        self.play_button.setToolTip(name)
+        self.play_button.setAccessibleName(name)
 
     def _select(self, index):
         if index >= 0:

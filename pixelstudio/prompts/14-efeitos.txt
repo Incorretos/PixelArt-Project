@@ -1,0 +1,11 @@
+Animar magia, fogo, fumaça e impactos
+
+Organiza o efeito em nascimento, propagação e dissipação com origem estável.
+
+PROMPT
+
+Anime [efeito] em [célula], com origem em [mão, ponta do cajado, chão ou outro ponto] e duração [alvo]. Esboce as silhuetas dos momentos de nascimento, maior energia e dissipação. Defina onde o olhar deve estar em cada momento e que parte do personagem precisa continuar visível.
+
+Para fogo, faça línguas nascerem na base, subirem e se desprenderem enquanto outras ocupam seu lugar. Para fumaça, expanda as massas e abra vazios entre elas com o tempo. Para magia de impacto, concentre o brilho num núcleo breve, abra uma forma radial e deixe os fragmentos perderem força em ritmos diferentes. Para brilho contínuo de um item, conduza o reflexo ao longo de uma face coerente com o material.
+
+Para efeito cíclico, faça existir gerações sobrepostas de partículas na passagem do fim ao início. Para ação única, mostre o desaparecimento completo. Entregue o efeito em camada própria e uma prévia sobre fundo claro, escuro e sobre o sujeito quando aplicável. Corrija halos, corte nas bordas e brilho que apague a pose principal.

@@ -1,0 +1,11 @@
+Desenhar máquinas e veículos em movimento
+
+Mantém eixos e peças rígidas coerentes e deixa legível o funcionamento.
+
+PROMPT
+
+Desenhe [máquina ou veículo] em [célula e vista] para executar [movimento]. Identifique a peça fixa, o eixo ou trilho de cada peça móvel e o ponto que toca o chão. Faça as rodas parecerem círculos na projeção escolhida e mantenha as distâncias entre os eixos, salvo quando a suspensão justificar uma mudança.
+
+Bloqueie primeiro três poses mecânicas que mostrem o percurso completo. Em um pistão, a haste entra e sai da camisa na mesma direção. Em uma roda pequena, um segmento de aro ou contraste discreto pode indicar giro. Observe em velocidade de uso para evitar que o padrão pareça girar para trás. Em um veículo que arranca, deixe massa e suspensão reagirem depois da tração. Redesenhe as partes que aparecem atrás de portas e alavancas.
+
+Entregue o veículo em repouso, o clipe pedido e uma prova sobre chão marcado. Confira se o chassi conserva a forma entre quadros e se a distância percorrida combina com o giro mostrado.

@@ -22,7 +22,8 @@ BACKGROUND = {"analyze_frame_consistency", "analyze_patches", "analyze_sensitivi
               "compare_native_resolution", "compare_sprites", "find_similar_references", "generate_batch",
               "generate_variation", "get_visual_feedback", "learn_patch_vocabulary", "rank_candidates",
               "reconstruct_image", "recover_pixel_grid", "preview_directed_sprite", "preview_pixel_review",
-              "render_context", "render_preview"}
+              "render_context", "render_preview", "preview_animation_strip", "preview_clip_effect",
+              "review_animation_geometry", "review_sprite_prompt_sheets"}
 EXPORT_EXTENSIONS = {"pixelstudio": {".pixelstudio"}, "png": {".png"}, "ico": {".ico"}, "gif": {".gif"},
                      "apng": {".apng", ".png"}, "json": {".json"}, "palette": {".json", ".palette"},
                      "gpl": {".gpl"}, "sheet": {".png"}}

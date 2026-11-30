@@ -1,0 +1,11 @@
+Reconstruir o corpo atrás de um recorte
+
+Redesenha roupa, anatomia e fundo quando uma peça muda de lugar.
+
+PROMPT
+
+Parta do sprite aprovado de [personagem] e da pose desejada [ação]. Preserve uma cópia da pose original. Identifique a peça que muda de lugar e o que aparece em cada trecho liberado. Ao sair o escudo, parte da região pode revelar túnica, outra parte pode revelar antebraço e o restante pode ser ar. Marque essas três regiões com cores temporárias em uma cópia de trabalho.
+
+Oculte a peça da frente. Continue as formas que chegam de ambos os lados: curva do tórax, barra da túnica, direção das dobras e limite da manga. Reconstrua a silhueta do corpo e deixe transparente o espaço que passa a ser fundo. Pinte tecido, placas e sombra de contato segundo a nova pose. Desenhe sob a junta a faixa que ela revelará nos extremos. Se a mão passar de perfil para frente ou a bota mostrar a sola, desenhe essa vista.
+
+Recoloque a peça. Examine pose fechada, pose aberta e a passagem entre elas em fundos claro e escuro. Procure vestígio da bota antiga, mancha com o formato do escudo, articulação interrompida e contorno duplo. Corrija cada defeito na camada que o produz. Entregue a pose original, a base reconstruída com a peça oculta e a pose composta. Identifique as áreas ocultas cuja aparência você inferiu.

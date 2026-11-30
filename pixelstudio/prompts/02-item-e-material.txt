@@ -1,0 +1,11 @@
+Desenhar um item de inventário
+
+Faz metal, cristal, madeira e veneno se distinguirem na grade pequena.
+
+PROMPT
+
+Desenhe [item] em [tamanho, padrão 32×32], RGBA, fundo transparente, para um inventário com fundo [cor ou referência]. Escolha uma orientação que torne reconhecíveis a função e o material. Desenhe primeiro o contorno cheio. A ponta, a guarda e a empunhadura de uma espada devem ter larguras e intervalos distintos mesmo em uma só cor.
+
+Defina a luz e distribua as faces. No cristal azul, desenhe uma aresta longa entre uma face azul profunda e outra clara, interrompa uma delas com uma lasca triangular e reserve o quase branco para uma quina. No metal, faça uma faixa de reflexo curta e abrupta mudar de largura na curva. Na madeira, faça o veio acompanhar o eixo e parar na emenda. Para veneno, faça uma gota assimétrica aderir ao fio, engrossar na ponta e deixar ar visível entre ela e a guarda. Escolha apenas os sinais adequados ao item solicitado.
+
+Olhe sobre fundo claro e escuro em 1×. Quando o brilho encobrir o corte da lâmina, recupere primeiro o desenho da borda. Entregue o ícone editável e uma prévia nativa. Para uma família de itens, mantenha área ocupada, ângulo de luz e peso das bordas compatíveis.

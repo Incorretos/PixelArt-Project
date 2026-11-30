@@ -5,7 +5,7 @@ import numpy as np
 from scipy import ndimage
 
 from . import palette
-from .document import Document
+from .document import Document, MAX_FRAMES
 
 CLIPS = ("Idle", "Caminhada", "Ataque", "Magia", "Efeito", "Morte")
 DIRECTIONS = ("N", "NE", "L", "SE", "S", "SO", "O", "NO")
@@ -124,9 +124,41 @@ def clip_frames(document):
             if (frame.clip, frame.direction) == (current.clip, current.direction)]
 
 
+def assemble_clip(document, clip, direction, sources, durations=None):
+    """Copia poses em ordem de reprodução, com camadas e âncoras."""
+    first = len(document.state.frames)
+    if (not isinstance(sources, list) or not 2 <= len(sources) <= 24
+            or any(type(i) is not int or not 0 <= i < first for i in sources)):
+        raise ValueError("Escolha de 2 a 24 quadros de origem existentes")
+    if (not isinstance(clip, str) or not clip.strip() or len(clip) > 100 or direction not in DIRECTIONS):
+        raise ValueError("Nome ou direção da ação inválidos")
+    clip = clip.strip()
+    if any((frame.clip, frame.direction) == (clip, direction) for frame in document.state.frames):
+        raise ValueError("Já existe essa ação nessa direção. Use outro nome para a nova tomada.")
+    if first + len(sources) > MAX_FRAMES:
+        raise ValueError("O clipe excede o limite de quadros do projeto")
+    if durations is None:
+        durations = [document.state.frames[i].duration for i in sources]
+    if (not isinstance(durations, list) or len(durations) != len(sources)
+            or any(type(ms) is not int or not 10 <= ms <= 60000 for ms in durations)):
+        raise ValueError("Informe uma duração de 10 a 60.000 ms por pose")
+    with document.change("Montar ação · " + clip):
+        document.select(first - 1)
+        for source, ms in zip(sources, durations):
+            document.add_frame(True, source_frame=source)
+            document.frame_settings(ms, clip, direction)
+        document.select(first)
+    return list(range(first, first + len(sources)))
+
+
 def foot_anchor(frame, pixels):
     if "pé" in frame.anchors:
         return frame.anchors["pé"]
+    return silhouette_foot(pixels)
+
+
+def silhouette_foot(pixels):
+    """Estima a base do maior componente visível em coordenadas nativas."""
     objects, count = ndimage.label(pixels[..., 3] > 0, structure=np.ones((3, 3), bool))
     if not count:
         return None
@@ -163,16 +195,24 @@ def _move_frame(document, dx, dy):
     document._changes = True
 
 
-def normalize_clip(document, align_feet=True, colors=None):
+def normalize_clip(document, align_feet=True, colors=None, contacts_only=False):
     """Usa o quadro ativo como referência para alinhar o clipe e compartilhar sua paleta."""
-    if type(align_feet) is not bool or (colors is not None and (type(colors) is not int or not 1 <= colors <= 256)):
+    if (type(align_feet) is not bool or type(contacts_only) is not bool
+            or (colors is not None and (type(colors) is not int or not 1 <= colors <= 256))):
         raise ValueError("Configuração de consistência inválida")
+    if contacts_only and not align_feet:
+        raise ValueError("Ative o alinhamento para usar os contatos marcados.")
     if not align_feet and colors is None:
         raise ValueError("Selecione pelo menos um ajuste")
     indices = clip_frames(document)
     active, layer_index = document.state.frame, document.state.layer
     reference = document.composite()
-    target = foot_anchor(document.current, reference) if align_feet else None
+    if contacts_only:
+        target = document.current.anchors.get("apoio")
+        if target is None:
+            raise ValueError("Marque a âncora 'apoio' no quadro de referência.")
+    else:
+        target = foot_anchor(document.current, reference) if align_feet else None
     if align_feet and target is None:
         raise ValueError("O quadro de referência está vazio. Selecione um quadro com o personagem.")
     colors_used = []
@@ -186,8 +226,13 @@ def normalize_clip(document, align_feet=True, colors=None):
     with document.change("Ajustar consistência do clipe"):
         for index in indices:
             document.select(index)
-            point = foot_anchor(document.current, document.composite()) if align_feet else None
+            if contacts_only:
+                point = document.current.anchors.get("apoio")
+            else:
+                point = foot_anchor(document.current, document.composite()) if align_feet else None
             dx, dy = (target[0]-point[0], target[1]-point[1]) if point is not None else (0, 0)
+            if contacts_only:
+                dx = 0
             if dx or dy:
                 _move_frame(document, dx, dy)
             shifts.append({"frame": index, "dx": dx, "dy": dy})
