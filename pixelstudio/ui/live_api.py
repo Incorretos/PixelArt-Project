@@ -7,7 +7,7 @@ from PySide6.QtCore import QObject, Signal, Slot
 
 from ..transport import http_server
 
-REPLACE = {"create_sprite", "load_sprite", "import_spritesheet", "resume_work_session"}
+REPLACE = {"create_sprite", "load_sprite", "import_spritesheet", "import_animation", "resume_work_session"}
 DESKTOP_EXCLUDED = {"review_with_vision", "refine_with_grid_model", "generate_batch"}
 
 
@@ -25,7 +25,7 @@ def apply_window_tool(studio, method, arguments, writing):
         path = arguments.get("path") if method == "load_sprite" else (
             result.get("state", {}).get("project_path") if method == "resume_work_session" else None)
         saved = studio.service.path(path) if path and path.lower().endswith(".pixelstudio") else None
-        studio.set_doc(current, path=saved, dirty=method in {"create_sprite", "import_spritesheet"})
+        studio.set_doc(current, path=saved, dirty=method in {"create_sprite", "import_spritesheet", "import_animation"})
     elif (revision, frame, layer) != (current.revision, current.state.frame, current.state.layer):
         studio.dirty |= current.revision != revision
         if frame != current.state.frame:

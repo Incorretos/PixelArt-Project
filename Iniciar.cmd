@@ -1,5 +1,9 @@
 @echo off
 cd /d "%~dp0"
+if "%~1"=="" if exist "dist\atual\PixelArtStudio\PixelArtStudio.exe" (
+  start "" "%~dp0dist\atual\PixelArtStudio\PixelArtStudio.exe"
+  exit /b 0
+)
 if "%~1"=="" if exist "dist\mcp-ao-vivo\PixelArtStudio\PixelArtStudio.exe" (
   start "" "%~dp0dist\mcp-ao-vivo\PixelArtStudio\PixelArtStudio.exe"
   exit /b 0

@@ -1,5 +1,19 @@
 # Histórico
 
+## Direção artística e poses
+
+- Geração por direção artística com alternativas do Retro Diffusion e preparação de PNGs locais.
+- Comparação 1:1 de alternativas, retoques multimodais com validação por pixel e aplicação pelo editor ou MCP.
+- Poses de repouso, caminhada e ataque com revisão antes da inserção pelo adaptador, ou articulação offline de camadas com pivôs.
+
+## Limpeza de sprites e animação
+
+- Prévia de grade e paleta com comparação em resolução nativa e ajuste manual.
+- Importação de PNG + JSON com quadros editáveis, durações e âncoras, incluindo atlas do Agent Sprite Forge 3.0.
+- Alinhamento de pés e paleta compartilhada por clipe, com inspeção da emenda na reprodução.
+- Brilho, faíscas e corte em camadas independentes por quadro ou em toda a ação.
+- Ferramentas disponíveis no estúdio, na CLI e pelo MCP.
+
 ## MCP ao vivo
 
 - O MCP stdio opera no documento aberto e acompanha o canvas sem script auxiliar. O modo headless é selecionável.

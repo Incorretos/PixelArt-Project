@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 
 import numpy as np
+from scipy import ndimage
 
+from . import palette
 from .document import Document
 
 CLIPS = ("Idle", "Caminhada", "Ataque", "Magia", "Efeito", "Morte")
@@ -114,3 +116,88 @@ def append_sequence(document: Document, clip, direction, count=6, duration=100, 
                 document.set_region(name, moved & (document.active.pixels[..., 3] > 0))
         document.select(original + 1)
     return list(range(original + 1, original + 1 + len(poses)))
+
+
+def clip_frames(document):
+    current = document.current
+    return [i for i, frame in enumerate(document.state.frames)
+            if (frame.clip, frame.direction) == (current.clip, current.direction)]
+
+
+def foot_anchor(frame, pixels):
+    if "pé" in frame.anchors:
+        return frame.anchors["pé"]
+    objects, count = ndimage.label(pixels[..., 3] > 0, structure=np.ones((3, 3), bool))
+    if not count:
+        return None
+    subject = np.bincount(objects.ravel())[1:].argmax() + 1
+    y, x = np.where(objects == subject)
+    bottom = int(y.max())
+    return int(np.median(x[y == bottom])), bottom
+
+
+def _translate(pixels, dx, dy):
+    result = np.zeros_like(pixels)
+    source, target = positions(np.ones(pixels.shape[:2], bool), dx, dy)
+    result[target] = pixels[source]
+    return result
+
+
+def _move_frame(document, dx, dy):
+    frame = document.current
+    if frame.locks.any() or any(layer.locked for layer in frame.layers):
+        raise ValueError("Quadro protegido: desbloqueie antes de alterar a posição")
+    anchors = {name: (x+dx, y+dy) for name, (x, y) in frame.anchors.items()}
+    for point in anchors.values():
+        document._coord(*point)
+    for layer in frame.layers:
+        opaque = layer.pixels[..., 3] > 0
+        source, _ = positions(opaque, dx, dy)
+        if len(source[0]) != np.count_nonzero(opaque):
+            raise ValueError("O alinhamento cortaria pixels. Ajuste a âncora ou o quadro de referência.")
+        layer.pixels = _translate(layer.pixels, dx, dy)
+        if layer.mask is not None:
+            layer.mask = _translate(layer.mask, dx, dy)
+    frame.regions = {name: _translate(mask, dx, dy) for name, mask in frame.regions.items()}
+    frame.anchors = anchors
+    document._changes = True
+
+
+def normalize_clip(document, align_feet=True, colors=None):
+    """Usa o quadro ativo como referência para alinhar o clipe e compartilhar sua paleta."""
+    if type(align_feet) is not bool or (colors is not None and (type(colors) is not int or not 1 <= colors <= 256)):
+        raise ValueError("Configuração de consistência inválida")
+    if not align_feet and colors is None:
+        raise ValueError("Selecione pelo menos um ajuste")
+    indices = clip_frames(document)
+    active, layer_index = document.state.frame, document.state.layer
+    reference = document.composite()
+    target = foot_anchor(document.current, reference) if align_feet else None
+    if align_feet and target is None:
+        raise ValueError("O quadro de referência está vazio. Selecione um quadro com o personagem.")
+    colors_used = []
+    if colors is not None:
+        colors_used = (document.state.palette if document.state.palette_locked else
+                       [item["rgba"] for item in palette.palette_info(palette.quantize(reference, colors))])
+        if not colors_used:
+            raise ValueError("O quadro de referência não tem cores visíveis")
+    shifts = []
+    recolored = 0
+    with document.change("Ajustar consistência do clipe"):
+        for index in indices:
+            document.select(index)
+            point = foot_anchor(document.current, document.composite()) if align_feet else None
+            dx, dy = (target[0]-point[0], target[1]-point[1]) if point is not None else (0, 0)
+            if dx or dy:
+                _move_frame(document, dx, dy)
+            shifts.append({"frame": index, "dx": dx, "dy": dy})
+            if colors_used:
+                for number, layer in enumerate(document.current.layers):
+                    document.select(layer=number)
+                    updated = palette.apply_palette(layer.pixels, colors_used)
+                    result = document.replace(updated, atomic=True)
+                    if result["blocked"]:
+                        raise ValueError("A paleta proposta alteraria pixels protegidos. Reveja as travas do clipe.")
+                    recolored += len(result["changed"])
+        document.select(active, layer_index)
+    return {"frames": indices, "shifts": shifts, "recolored": recolored, "palette": colors_used}

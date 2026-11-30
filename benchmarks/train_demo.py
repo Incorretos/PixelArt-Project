@@ -37,6 +37,6 @@ def run(root):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path("artifacts/native-model"))
+    parser.add_argument("--output", type=Path, default=Path("local/native-model"))
     args = parser.parse_args()
     run(args.output)

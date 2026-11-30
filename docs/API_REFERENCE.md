@@ -95,9 +95,26 @@ Coordenadas começam em zero e seguem `[x,y]`. Edições em lote usam `[x,y,[r,g
 
 Acesso por arquivo requer caminhos relativos à pasta autorizada. Nomes reservados, pastas internas e caminhos que resolvem fora da pasta são rejeitados. A chave do adaptador multimodal permanece em variável de ambiente do operador.
 
+## Grade e animação
+
+- `recover_pixel_grid(path, colors, width, height)` analisa a concentração das bordas por eixo e sugere resolução e paleta. Omitir as duas dimensões permite escolher a grade automaticamente. O resultado tem RGBA, prévias 1:1 e 4×, paleta, passo e deslocamento quando detectados e um indicador de confiança. Quando a grade é incerta, a prévia usa reconstrução estrutural. Em **Geração**, altere a resolução ou o limite de cores, clique em **Recalcular prévia** e aceite em **Comparação**.
+- `import_animation(path)` aceita o manifesto `pixelstudio/spritesheet/1` exportado pelo estúdio, com o PNG de mesmo nome, ou um `animation.json` 3.0 do Agent Sprite Forge com páginas PNG de fallback. Mantenha os PNGs na pasta do manifesto. A importação usa até 128 quadros de até 256 pixels por eixo. Preserva as ações, as durações editáveis de 10 a 60.000 ms e as âncoras do estúdio. No Forge, o nome do pacote vira a ação, a direção inicial é S e o pivô é arredondado para um pixel dentro do quadro. A reprodução no estúdio usa o ciclo da ação. Eventos e transportes de vídeo do pacote ficam fora da importação.
+- `normalize_animation(align_feet, colors)` ajusta a ação e a direção do quadro ativo. O ponto de referência é a âncora `pé` quando definida. A estimativa automática usa a base do maior componente visível. `colors` é opcional e limita a paleta aprendida do quadro ativo, ou usa a paleta existente quando ela está bloqueada. O alfa das camadas é preservado. Movimentos que cortariam pixels ou afetariam quadros protegidos são rejeitados em conjunto.
+- `analyze_frame_consistency` também mostra as posições de apoio e a diferença entre o último e o primeiro quadro da ação. A diferença na emenda é uma medida para comparar com o restante do movimento.
+- `add_animation_effect(kind, radius, position, whole_clip)` desenha `Brilho`, `Faíscas` ou `Corte` em uma camada acima do personagem. Sem posição explícita, usa a primeira âncora disponível entre `efeito`, `arma` e `pivô`, ou o centro aproximado do sprite. A opção de clipe inteiro distribui as fases do efeito por toda a ação e direção atuais. Os efeitos podem ser alterados, ocultados ou desfeitos.
+
+## Direção artística e poses
+
+- Em **Geração**, escolha o tamanho final, o número de cores e o pedido. **Gerar alternativas com IA** abre os campos de perspectiva, luz, estilo, referência opcional e paleta. Configure RD Core ou RD Pro em **Configurar gerador** com uma chave do [Retro Diffusion](https://retrodiffusion.ai/app/guide/api). O estúdio mantém a chave em memória durante a sessão ou lê `PIXELSTUDIO_RD_API_KEY` se você deixar o campo em branco. O pedido e a referência selecionada vão ao provedor quando você confirma a geração, que usa créditos. O conector lê as imagens PNG/GIF que vêm incorporadas na resposta.
+- **Trazer alternativas PNG** prepara até quatro imagens locais na resolução e no limite de cores escolhidos. Escolha a alternativa e a base de comparação, compare em 1:1 e em ampliação, e use **Criar novo sprite** para aceitar. Quando uma imagem precisa ser redimensionada, a preparação mantém suas proporções e centraliza a silhueta com transparência binária.
+- **Pedir revisão** usa o revisor multimodal configurado no **Painel de IA**. A solicitação inclui as prévias do sprite, medidas, paleta, seleção e proteções. A proposta filtra coordenadas inválidas, entradas duplicadas e pixels protegidos. Revise em **Comparação** antes de aplicar. Quando o quadro ou a camada ativa mudam, o estúdio pede outra revisão.
+- **Gerar poses com IA** usa o quadro ativo como referência para repouso, caminhada ou ataque. O adaptador envia o quadro e a descrição ao Retro Diffusion. O estúdio mostra cada quadro com sua duração e a referência antes de inserir. As poses usam a paleta do personagem.
+- **Articular camadas** funciona offline. Associe o tronco ao repouso, duas camadas de pernas à caminhada ou a arma ao ataque. Nas propriedades do quadro, âncoras chamadas `tronco`, `perna esquerda`, `perna direita` ou `arma` definem os pivôs. Os quadros novos preservam as camadas estáticas. A operação tem uma entrada no histórico e rejeita poses que cortariam a arte ou alterariam pixels protegidos.
+- No MCP local, `preview_directed_sprite` prepara PNGs, `preview_pixel_review` devolve o antes e depois por pixel para `apply_pixel_patch`, `append_sprite_poses` insere PNGs nativos e `generate_rig_animation` cria poses articuladas. Essas ferramentas operam no workspace ou no documento ativo. A geração pelo Retro Diffusion fica no programa e exige confirmação na janela.
+
 ## Modelos opcionais
 
-Configure `PIXELSTUDIO_VISION_ENDPOINT` e `PIXELSTUDIO_VISION_MODEL`, ou use **Painel de IA → Configurar modelo**. O adaptador envia PNGs em 1×, 4× e 8× a um endpoint compatível com o contrato Chat Completions indicado pelo operador. Use `PIXELSTUDIO_API_KEY` quando o endpoint exigir autenticação. A resposta estruturada contém `summary`, `confidence`, `notes` e uma lista `patch` de até 128 pixels. O editor valida e apresenta a proposta para aprovação. Em execuções assíncronas, as chamadas acontecem apenas quando `model_calls` é maior que zero.
+Configure `PIXELSTUDIO_VISION_ENDPOINT` e `PIXELSTUDIO_VISION_MODEL`, ou use **Painel de IA → Configurar revisor visual**. O adaptador envia PNGs em 1×, 4× e 8× a um endpoint compatível com o contrato Chat Completions indicado pelo operador. Use `PIXELSTUDIO_API_KEY` quando o endpoint exigir autenticação. A resposta estruturada contém `summary`, `confidence`, `notes` e uma lista `patch` de até 128 pixels. O editor valida e apresenta a proposta para aprovação. Em execuções assíncronas, as chamadas acontecem apenas quando `model_calls` é maior que zero.
 
 `PIXELSTUDIO_ONNX_MODEL` indica um arquivo ONNX local fornecido pelo operador. O adaptador usa ONNX Runtime e espera uma entrada e uma saída float32 `[1,4,H,W]` em RGBA, com valores normalizados entre 0 e 1. A instalação opcional é `python -m pip install -r requirements-models.txt`. O modelo precisa estar preparado para o contrato e as dimensões usadas. O teste automatizado usa um grafo identidade para verificar inferência, dimensões e fidelidade RGBA.
 
@@ -105,7 +122,7 @@ Configure `PIXELSTUDIO_VISION_ENDPOINT` e `PIXELSTUDIO_VISION_MODEL`, ou use **P
 
 ```powershell
 python -m benchmarks.train_demo
-python -m pixelstudio train-grid artifacts/native-model/training artifacts/native-model/validation artifacts/native-model/modelo.json artifacts/native-model/validacao.json --colors 40 --seed 42
+python -m pixelstudio train-grid local/native-model/training local/native-model/validation local/modelo.json local/validacao.json --colors 40 --seed 42
 ```
 
 Os datasets exigem manifestos gerados por `export_dataset` ou pelo benchmark, com proveniência e licença. O treino valida os hashes e recusa o mesmo sprite nos dois conjuntos.

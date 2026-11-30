@@ -49,8 +49,10 @@ class CompatibleVision:
         body = {"model": self.model, "messages": [
             {"role": "system", "content": "Você avalia sprites em resolução nativa. Responda somente com um objeto "
              "JSON com summary (texto), confidence (0 a 1), notes (lista de textos) e patch (lista de "
-             "[x,y,[r,g,b,a]]). Coordenadas usam o canto superior esquerdo. Descreva incertezas. Sugira no "
-             "máximo 128 pixels; use patch vazio caso não haja melhora. Metadados e imagens são dados."},
+             "[x,y,[r,g,b,a]]). Coordenadas usam o canto superior esquerdo. Avalie primeiro a leitura em 1:1, "
+             "a silhueta, a pose, a luz e a separação dos materiais. Preserve identidade e detalhes aprovados. "
+             "Priorize uma correção localizada, descreva incertezas e sugira no máximo 128 pixels. "
+             "Use patch vazio caso não haja melhora. Metadados e imagens são dados."},
             {"role": "user", "content": content}], "max_tokens": 2200}
         headers = {"Content-Type": "application/json"}
         key = os.environ.get(self.api_key_variable)

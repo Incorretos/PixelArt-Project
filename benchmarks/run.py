@@ -138,7 +138,7 @@ def run(output, samples=15):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--output", type=Path, default=Path("artifacts/benchmarks"))
+    parser.add_argument("--output", type=Path, default=Path("local/benchmarks"))
     parser.add_argument("--samples", type=int, default=15)
     parser.add_argument("--profile", action="store_true")
     options = parser.parse_args()

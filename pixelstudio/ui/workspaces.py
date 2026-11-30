@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 
 from .canvas import thumbnail
 from .widgets import button, combo, horizontal, label, page, spin
-from .. import analysis, experiments, generation, imaging, research
+from .. import analysis, art_direction, experiments, generation, grid, imaging, research
 
 
 def text_output():
@@ -43,6 +43,8 @@ class Workspaces:
         self.studio = studio
         self.proposal = self.original = None
         self.proposal_regions = {}
+        self.grid_path = None
+        self.art_candidates = []
         self.last_report = None
         self.experiment_id = None
         self.experiment_active = False
@@ -350,6 +352,22 @@ class Workspaces:
                          button("Reconstruir imagem", self.reconstruct), button("Ver comparação", lambda: self.studio.switch(4)))
         row.addStretch()
         layout.addLayout(row)
+        self.grid_manual = QCheckBox("Usar resolução manual para limpar a grade")
+        self.grid_preview = button("Recalcular prévia", self.preview_grid)
+        self.grid_preview.setEnabled(False)
+        layout.addLayout(horizontal(button("Abrir imagem para limpar a grade…", self.choose_grid_image),
+                                    self.grid_preview, self.grid_manual))
+        layout.addLayout(horizontal(button("Gerar alternativas com IA…", self.generate_directed, True),
+                                    button("Trazer alternativas PNG…", self.import_directed),
+                                    button("Configurar gerador…", self.studio.configure_artist)))
+        self.art_choice, self.art_compare = combo(()), combo(())
+        self.art_review = button("Comparar", self.show_directed_candidate)
+        self.art_review.setEnabled(False)
+        form = QFormLayout()
+        form.addRow("Alternativa", self.art_choice)
+        form.addRow("Comparar com", self.art_compare)
+        form.addRow(self.art_review)
+        layout.addLayout(form)
         self.generation_note = label("", "Muted")
         layout.addWidget(self.generation_note)
         self.generation_native = image_panel(layout, "Prévia 1:1")
@@ -406,6 +424,135 @@ class Workspaces:
         self.studio.run_job(calculate, lambda result: (self._show_generation(*result, {}, "Reconstrução estrutural"),
                                                        self.studio.switch(4)), "Reconstruindo estruturas…")
 
+    def generate_directed(self):
+        provider = self.studio.artist
+        if provider is None:
+            self.studio.configure_artist()
+            provider = self.studio.artist
+            if provider is None:
+                return
+        view, lighting, style = QLineEdit(), QLineEdit(), QLineEdit()
+        view.setPlaceholderText("Ex.: três quartos, de lado")
+        lighting.setPlaceholderText("Ex.: luz vindo de cima à esquerda")
+        style.setPlaceholderText("Ex.: fantasia, contorno escuro e poucas cores")
+        count = spin(1, 4, 3)
+        reference = QCheckBox("Escolher uma imagem de referência")
+        use_palette = QCheckBox("Usar a paleta do documento")
+        detail = label("Usa créditos do Retro Diffusion. O pedido e a referência escolhida são enviados ao provedor.")
+        detail.setWordWrap(True)
+        if not self.studio.form("Direção artística", (("", detail), ("Perspectiva", view), ("Luz", lighting),
+                                ("Estilo", style), ("Alternativas", count), ("Referência", reference),
+                                ("Paleta", use_palette))):
+            return
+        brief = self.studio.guard(art_direction.Brief, self.prompt.text(), self.gen_width.value(),
+                                  self.gen_height.value(), self.gen_colors.value(), view.text(),
+                                  lighting.text(), style.text())
+        if brief is None:
+            return
+        colors = self.doc.state.palette[:] if use_palette.isChecked() else []
+        if use_palette.isChecked() and (not colors or len(colors) > brief.colors or any(c[3] != 255 for c in colors)):
+            self.studio.note("Escolha uma paleta opaca que caiba no limite de cores.")
+            return
+        path = None
+        if reference.isChecked():
+            path, _ = QFileDialog.getOpenFileName(self.studio, "Referência de estilo", "", "Imagens (*.png *.webp *.jpg *.jpeg)")
+            if not path:
+                return
+        total, seed = count.value(), self.gen_seed.value()
+
+        def calculate():
+            image = None
+            if path:
+                from PIL import Image
+                source = imaging.load_pixels(path, native=False)
+                reference_image = Image.fromarray(source)
+                reference_image.thumbnail((512, 512), Image.Resampling.NEAREST)
+                image = np.array(reference_image)
+            return [art_direction.candidate(art_direction.prepare(source, brief.width, brief.height, brief.colors, colors))
+                    for source in provider.generate(brief, total, seed, image, colors)]
+
+        self.studio.run_job(calculate, lambda results: self._set_directed_candidates(results, brief.subject),
+                            "Aguardando alternativas do gerador…")
+
+    def import_directed(self):
+        paths, _ = QFileDialog.getOpenFileNames(self.studio, "Alternativas de sprite", "", "PNG (*.png)")
+        if not paths:
+            return
+        if len(paths) > 4:
+            self.studio.note("Selecione até quatro alternativas.")
+            return
+        width, height, colors = self.gen_width.value(), self.gen_height.value(), self.gen_colors.value()
+
+        def calculate():
+            candidates = []
+            for path in paths:
+                pixels = art_direction.prepare(imaging.load_pixels(path, native=False), width, height, colors)
+                candidates.append({**art_direction.candidate(pixels), "name": Path(path).stem})
+            return candidates
+
+        self.studio.run_job(calculate, lambda results: self._set_directed_candidates(results, Path(paths[0]).stem),
+                            "Preparando alternativas na grade…")
+
+    def _set_directed_candidates(self, candidates, name):
+        self.art_candidates, self.art_name = candidates, name
+        names = [candidate.get("name", f"Alternativa {i}") for i, candidate in enumerate(candidates, 1)]
+        self.art_choice.clear()
+        self.art_compare.clear()
+        self.art_choice.addItems(names)
+        self.art_compare.addItems(["Sprite atual", *names])
+        self.art_review.setEnabled(True)
+        self.show_directed_candidate()
+
+    def show_directed_candidate(self):
+        index, other = self.art_choice.currentIndex(), self.art_compare.currentIndex() - 1
+        if index < 0:
+            return
+        candidate = self.art_candidates[index]
+        base = self.doc.composite() if other < 0 else self.art_candidates[other]["rgba"]
+        image_pair(candidate["rgba"], self.generation_native, self.generation_zoom)
+        self.generation_note.setText(f"{candidate['colors']} cores · {candidate['coverage']:.0%} do canvas ocupado")
+        self.set_comparison(base, candidate["rgba"], self.art_choice.currentText(), new_document=True,
+                            document_name=candidate.get("name", self.art_name), suggested_palette=candidate["palette"])
+        self.original_title.setText("Sprite atual" if other < 0 else self.art_compare.currentText())
+
+    def choose_grid_image(self):
+        path, _ = QFileDialog.getOpenFileName(self.studio, "Imagem para limpar a grade", "",
+                                              "Imagens (*.png *.jpg *.jpeg *.webp *.bmp)")
+        if path:
+            self.grid_path = Path(path)
+            self.grid_preview.setEnabled(True)
+            self.studio.switch(3)
+            self.preview_grid()
+
+    def preview_grid(self):
+        path = self.grid_path
+        width, height = (self.gen_width.value(), self.gen_height.value()) if self.grid_manual.isChecked() else (None, None)
+        colors = self.gen_colors.value()
+
+        def calculate():
+            source = imaging.load_pixels(path, native=False)
+            pixels, info = grid.recover(source, colors, width, height)
+            mode = "structure" if info["method"] == "detectada" else "baseline"
+            baseline = generation.reconstruct(source, pixels.shape[1], pixels.shape[0], colors, mode)
+            return baseline, pixels, info
+
+        def show(result):
+            baseline, pixels, info = result
+            h, w = pixels.shape[:2]
+            self.gen_width.setValue(w)
+            self.gen_height.setValue(h)
+            titles = {"detectada": "Grade recuperada", "manual": "Ajuste manual", "incerta": "Grade incerta · prévia estrutural"}
+            title = titles[info["method"]]
+            base = "Reconstrução estrutural" if info["method"] == "detectada" else "Redução convencional"
+            self.generation_note.setText(f"{title} · {w} × {h} · {len(info['palette'])} cores sugeridas")
+            image_pair(pixels, self.generation_native, self.generation_zoom)
+            self.set_comparison(baseline, pixels, title, new_document=True,
+                                document_name=path.stem, suggested_palette=info["palette"])
+            self.original_title.setText(base)
+
+        if path is not None:
+            self.studio.run_job(calculate, show, "Avaliando grade e paleta…")
+
     def _comparison(self):
         view, layout = page("Comparação de versões")
         self.compare_note = label("Abra uma referência, gere uma proposta ou escolha um checkpoint.", "Muted")
@@ -445,10 +592,12 @@ class Workspaces:
         return view
 
     def set_comparison(self, original, pixels, title="Proposta", regions=None, switch=True, actionable=True,
-                       new_document=False):
+                       new_document=False, document_name=None, suggested_palette=None):
         self.original, self.proposal = original.copy(), pixels.copy()
         self.proposal_regions = regions or {}
         self.proposal_name = title
+        self.proposal_document_name = document_name
+        self.proposal_palette = suggested_palette
         self.original_title.setText("Base")
         self.proposal_doc, self.proposal_revision = self.doc, self.doc.revision
         self.proposal_layer = self.doc.state.layer
@@ -505,7 +654,10 @@ class Workspaces:
         if self.studio.can_replace():
             from ..document import Document
             height, width = self.proposal.shape[:2]
-            document = Document(width, height, self.prompt.text() or self.proposal_name, self.proposal)
+            name = self.proposal_document_name or self.prompt.text() or self.proposal_name
+            document = Document(width, height, name, self.proposal)
+            if self.proposal_palette:
+                document.state.palette = [tuple(color) for color in self.proposal_palette]
             document.current.regions = self.proposal_regions
             self._record("approve", self.original)
             self._clear_proposal()
@@ -551,7 +703,14 @@ class Workspaces:
                               button("Exportar", self.studio.export))
         controls.addStretch()
         layout.addLayout(controls)
-        layout.addWidget(button("Gerar sequência", self.studio.generate_animation), 0, Qt.AlignmentFlag.AlignLeft)
+        animation_tools = horizontal(button("Gerar sequência", self.studio.generate_animation),
+                                     button("Importar animação (JSON + PNG)", self.studio.import_animation),
+                                     button("Ajustar consistência", self.studio.normalize_animation),
+                                     button("Adicionar efeito", self.studio.add_animation_effect))
+        animation_tools.addStretch()
+        layout.addLayout(animation_tools)
+        layout.addLayout(horizontal(button("Gerar poses com IA…", self.studio.generate_motion_with_artist),
+                                    button("Articular camadas…", self.studio.generate_rig)))
         self.animation_native = image_panel(layout, "Frame nativo 1:1")
         self.animation_zoom = image_panel(layout, "Ampliação")
         layout.addWidget(button("Verificar consistência da sequência", self.analyze_animation), 0, Qt.AlignmentFlag.AlignLeft)
