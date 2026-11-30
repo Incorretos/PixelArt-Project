@@ -9,10 +9,14 @@ import sys
 import unittest
 from unittest.mock import patch
 
+import numpy as np
+from PIL import Image
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QFileDialog
 
+from pixelstudio import imaging
+from pixelstudio.document import Document
 from pixelstudio.ui.main import Studio
 from pixelstudio.ui.live_api import LiveApi
 from pixelstudio.ui.mcp_host import WindowAlreadyOpen, WindowMcp
@@ -88,6 +92,50 @@ class DesktopTests(unittest.TestCase):
         win.edit(win.doc.frame_settings, 40)
         self.assertTrue(win._save(Path(self.root.name) / "demo.pixelstudio"))
         self.assertFalse(win.dirty)
+
+    def test_grid_preview_and_editable_animation_from_desktop(self):
+        win = self.window
+        root = Path(self.root.name)
+        sprite = np.zeros((12, 16, 4), np.uint8)
+        sprite[3:9, 5:10] = (211, 121, 64, 255)
+        sprite[4, 6:9] = (31, 17, 55, 255)
+        sprite[9, 6:9] = (70, 86, 179, 255)
+        path = root / "original.png"
+        Image.fromarray(sprite.repeat(6, axis=0).repeat(6, axis=1)).save(path)
+        with patch.object(QFileDialog, "getOpenFileName", return_value=(str(path), "")):
+            win.work.choose_grid_image()
+        self.wait_for_job()
+        self.assertEqual(win.stack.currentIndex(), 4)
+        np.testing.assert_array_equal(win.work.proposal, sprite)
+        win.work.new_button.click()
+        self.assertEqual(win.doc.state.name, "original")
+        self.assertEqual(len(win.doc.state.palette), 3)
+        self.assertTrue(win._save(root / "original.pixelstudio"))
+
+        attack = Document(16, 12, "Ataque", sprite)
+        attack.frame_settings(75, "Ataque", "L", {"arma": [8, 5]})
+        attack.add_frame(False, np.roll(sprite, 1, axis=1))
+        attack.frame_settings(140, "Ataque", "L", {"arma": [9, 5]})
+        imaging.export(attack, root / "ataque.png", "sheet")
+        with patch.object(QFileDialog, "getOpenFileName", return_value=(str(root / "ataque.json"), "")):
+            win.import_animation()
+        self.wait_for_job()
+        self.assertEqual(win.stack.currentIndex(), 5)
+        self.assertTrue(win.dirty)
+        self.assertEqual(win.timeline.frames.count(), 2)
+        self.assertEqual([frame.duration for frame in win.doc.state.frames], [75, 140])
+        with patch.object(win, "form", return_value=True):
+            win.normalize_animation()
+            win.add_animation_effect()
+        np.testing.assert_array_equal(win.doc.composite(1), sprite)
+        np.testing.assert_array_equal(win.doc.current.layers[0].pixels, sprite)
+        self.assertEqual(win.doc.active.name, "Efeito · Brilho")
+        win.toggle_play()
+        win.play_next()
+        self.assertEqual(win.doc.state.frame, 1)
+        win.play_next()
+        self.assertEqual(win.doc.state.frame, 0)
+        win.stop_play()
 
     def test_live_desktop_rpc_updates_canvas_document(self):
         win = self.window

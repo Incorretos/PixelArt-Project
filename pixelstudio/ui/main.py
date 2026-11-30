@@ -19,7 +19,7 @@ from .canvas import Canvas, thumbnail
 from .theme import DARK, LIGHT, icon, stylesheet
 from .widgets import LayerPanel, PalettePanel, Preview, Timeline, button, combo, horizontal, label, spin, tool_button
 from .workspaces import Workspaces, text_output
-from .. import analysis, generation, imaging, motion, palette
+from .. import analysis, animation_io, effects, generation, imaging, motion, palette
 from ..document import Document, LOCKS, matrix
 from ..desktop_mcp import default_workspace
 from ..models import CompatibleVision, load_grid_model
@@ -339,6 +339,8 @@ class Studio(QMainWindow):
         self._action(files, "Abrir…", self.open, "Ctrl+O")
         self._action(files, "Abrir exemplo original", self.open_demo)
         self._action(files, "Importar spritesheet…", self.import_sheet)
+        self._action(files, "Importar animação (JSON + PNG)…", self.import_animation)
+        self._action(files, "Abrir imagem para limpar a grade…", self.work.choose_grid_image)
         files.addSeparator()
         self._action(files, "Salvar", self.save, "Ctrl+S")
         self._action(files, "Salvar como…", self.save_as, "Ctrl+Shift+S")
@@ -720,6 +722,18 @@ class Studio(QMainWindow):
                     self.set_doc(result, dirty=True)
                     self.switch(5)
 
+    def import_animation(self):
+        path, _ = QFileDialog.getOpenFileName(self, "Manifesto de animação", "", "Manifestos (*.json)")
+        if path:
+            self.run_job(lambda: animation_io.import_animation(path), self._show_imported_animation,
+                         "Lendo quadros e metadados…")
+
+    def _show_imported_animation(self, document):
+        if self.can_replace():
+            self.set_doc(document, dirty=True)
+            self.switch(5)
+            self.note(f"{len(document.state.frames)} quadros editáveis importados.")
+
     def open_demo(self):
         if self.can_replace():
             self.set_doc(self.demo())
@@ -962,6 +976,38 @@ class Studio(QMainWindow):
                                count.value(), duration.value(), mask)
             if frames:
                 self.note(f"{len(frames)} poses nativas inseridas na sequência.")
+
+    def normalize_animation(self):
+        align = QCheckBox("Usar o pé do quadro ativo como referência")
+        align.setChecked(True)
+        colors = spin(0, 256, 0)
+        if self.form("Ajustar consistência do clipe", (
+                ("Alinhar", align), ("Cores do quadro ativo (0 = manter)", colors))):
+            self.stop_play()
+            info = self.edit(self.service.normalize_animation, align.isChecked(), colors.value() or None)
+            if info is not None:
+                moved = sum(bool(change["dx"] or change["dy"]) for change in info["shifts"])
+                self.note(f"{moved} quadros movidos · {info['recolored']} pixels recoloridos.")
+
+    def add_animation_effect(self):
+        effect = combo(effects.KINDS)
+        radius = spin(2, 64, 6, " px")
+        clip = QCheckBox("Animar em toda a ação e direção atuais")
+        automatic = QCheckBox("Usar âncora do quadro ou centro")
+        automatic.setChecked(True)
+        x = spin(0, self.doc.width - 1, self.doc.width // 2)
+        y = spin(0, self.doc.height - 1, self.doc.height // 2)
+        for field in (x, y):
+            field.setEnabled(False)
+            automatic.toggled.connect(field.setDisabled)
+        if self.form("Adicionar camada de efeito", (("Efeito", effect), ("Raio", radius), ("Clipe", clip),
+                                                    ("Posição automática", automatic), ("X", x), ("Y", y))):
+            self.stop_play()
+            position = None if automatic.isChecked() else [x.value(), y.value()]
+            info = self.edit(self.service.add_animation_effect, effect.currentText(),
+                             radius.value(), position, clip.isChecked())
+            if info is not None:
+                self.note(f"Efeito em camada separada · {len(info['frames'])} quadro(s).")
 
     def select_frame(self, index):
         self.doc.select(index)

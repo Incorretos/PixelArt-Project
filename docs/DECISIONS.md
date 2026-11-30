@@ -10,3 +10,4 @@
 | Busca por descritores explícitos e inferência rotulada | Perfis e referências podem ser avaliados sem serviço externo de embeddings. |
 | Adaptadores externos configurados por escolha do operador | A edição, a geração e o laboratório permanecem utilizáveis offline. |
 | Modelo discreto com dados verificáveis e baseline independente | A evidência local mede restauração experimental sem presumir desempenho em arte externa. |
+| Implementação própria das melhorias e interoperabilidade por PNG e JSON | Folhas e manifestos de animação podem ser lidos localmente sem instalar skills, executar código dos pacotes ou usar serviços externos. |

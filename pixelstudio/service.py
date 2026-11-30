@@ -11,7 +11,7 @@ import copy
 
 import numpy as np
 
-from . import analysis, experiments, generation, imaging, motion, palette, research
+from . import analysis, animation_io, effects, experiments, generation, grid, imaging, motion, palette, research
 from .document import Document, FULL, LOCKS, boolean_mask, matrix, rgba
 from .knowledge import Knowledge
 
@@ -192,6 +192,13 @@ class Service:
         """Extrai uma grade sem reamostrar os frames."""
         self.document._standalone()
         self.document = imaging.import_sheet(self.path(path, True), width, height, margin, spacing, count)
+        return self.document.metadata()
+
+    @tool(True)
+    def import_animation(self, path: str):
+        """Abre um manifesto de animação com folhas PNG locais e quadros editáveis."""
+        self.document._standalone()
+        self.document = animation_io.import_animation(self.path(path, True))
         return self.document.metadata()
 
     @tool()
@@ -633,9 +640,25 @@ class Service:
         for index, item in enumerate(self.document.state.frames):
             if (clip is None or clip == item.clip) and (direction is None or direction == item.direction):
                 groups.setdefault((item.clip, item.direction), []).append(index)
-        return [{"clip": action, "direction": facing, "frames": sequence,
-                 **analysis.temporal([self.document.composite(i) for i in sequence])}
-                for (action, facing), sequence in groups.items()]
+        reports = []
+        for (action, facing), sequence in groups.items():
+            frames = [self.document.composite(i) for i in sequence]
+            feet = [motion.foot_anchor(self.document.state.frames[i], frame) for i, frame in zip(sequence, frames)]
+            reports.append({"clip": action, "direction": facing, "frames": sequence, "foot_anchors": feet,
+                            "loop_seam": analysis.compare(frames[-1], frames[0]) if len(frames) > 1 else None,
+                            **analysis.temporal(frames)})
+        return reports
+
+    @tool(True)
+    def normalize_animation(self, align_feet: bool = True, colors: int | None = None):
+        """Alinha o clipe e compartilha a paleta a partir do quadro ativo."""
+        return motion.normalize_clip(self.document, align_feet, colors)
+
+    @tool(True)
+    def add_animation_effect(self, kind: str, radius: int = 6, position: list[int] | None = None,
+                             whole_clip: bool = False):
+        """Desenha Brilho, Faíscas ou Corte em uma camada independente."""
+        return effects.add_effect(self.document, kind, radius, position, whole_clip)
 
     @tool(True)
     def import_reference(self, path: str, name: str, category: str, source: str, license: str):
@@ -754,6 +777,13 @@ class Service:
         result = generation.reconstruct(source, width, height, colors, mode, seed)
         return {"rgba": result, "mode": mode,
                 "images": [imaging.image_data(imaging.preview(result, scale)) for scale in (1, 4)]}
+
+    @tool()
+    def recover_pixel_grid(self, path: str, colors: int = 16, width: int | None = None, height: int | None = None):
+        """Sugere uma grade e uma paleta ou usa dimensões manuais para a prévia."""
+        pixels, info = grid.recover(imaging.load_pixels(self.path(path, True), native=False), colors, width, height)
+        return {**info, "rgba": pixels,
+                "images": [imaging.image_data(imaging.preview(pixels, scale)) for scale in (1, 4)]}
 
     @tool(True)
     def apply_candidate(self, pixels: list[list], rectangle: list[int] | None = None,

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (
 
 from .canvas import thumbnail
 from .widgets import button, combo, horizontal, label, page, spin
-from .. import analysis, experiments, generation, imaging, research
+from .. import analysis, experiments, generation, grid, imaging, research
 
 
 def text_output():
@@ -43,6 +43,7 @@ class Workspaces:
         self.studio = studio
         self.proposal = self.original = None
         self.proposal_regions = {}
+        self.grid_path = None
         self.last_report = None
         self.experiment_id = None
         self.experiment_active = False
@@ -350,6 +351,11 @@ class Workspaces:
                          button("Reconstruir imagem", self.reconstruct), button("Ver comparação", lambda: self.studio.switch(4)))
         row.addStretch()
         layout.addLayout(row)
+        self.grid_manual = QCheckBox("Usar resolução manual para limpar a grade")
+        self.grid_preview = button("Recalcular prévia", self.preview_grid)
+        self.grid_preview.setEnabled(False)
+        layout.addLayout(horizontal(button("Abrir imagem para limpar a grade…", self.choose_grid_image),
+                                    self.grid_preview, self.grid_manual))
         self.generation_note = label("", "Muted")
         layout.addWidget(self.generation_note)
         self.generation_native = image_panel(layout, "Prévia 1:1")
@@ -406,6 +412,44 @@ class Workspaces:
         self.studio.run_job(calculate, lambda result: (self._show_generation(*result, {}, "Reconstrução estrutural"),
                                                        self.studio.switch(4)), "Reconstruindo estruturas…")
 
+    def choose_grid_image(self):
+        path, _ = QFileDialog.getOpenFileName(self.studio, "Imagem para limpar a grade", "",
+                                              "Imagens (*.png *.jpg *.jpeg *.webp *.bmp)")
+        if path:
+            self.grid_path = Path(path)
+            self.grid_preview.setEnabled(True)
+            self.studio.switch(3)
+            self.preview_grid()
+
+    def preview_grid(self):
+        path = self.grid_path
+        width, height = (self.gen_width.value(), self.gen_height.value()) if self.grid_manual.isChecked() else (None, None)
+        colors = self.gen_colors.value()
+
+        def calculate():
+            source = imaging.load_pixels(path, native=False)
+            pixels, info = grid.recover(source, colors, width, height)
+            mode = "structure" if info["method"] == "detectada" else "baseline"
+            baseline = generation.reconstruct(source, pixels.shape[1], pixels.shape[0], colors, mode)
+            return baseline, pixels, info
+
+        def show(result):
+            baseline, pixels, info = result
+            h, w = pixels.shape[:2]
+            self.gen_width.setValue(w)
+            self.gen_height.setValue(h)
+            titles = {"detectada": "Grade recuperada", "manual": "Ajuste manual", "incerta": "Grade incerta · prévia estrutural"}
+            title = titles[info["method"]]
+            base = "Reconstrução estrutural" if info["method"] == "detectada" else "Redução convencional"
+            self.generation_note.setText(f"{title} · {w} × {h} · {len(info['palette'])} cores sugeridas")
+            image_pair(pixels, self.generation_native, self.generation_zoom)
+            self.set_comparison(baseline, pixels, title, new_document=True,
+                                document_name=path.stem, suggested_palette=info["palette"])
+            self.original_title.setText(base)
+
+        if path is not None:
+            self.studio.run_job(calculate, show, "Avaliando grade e paleta…")
+
     def _comparison(self):
         view, layout = page("Comparação de versões")
         self.compare_note = label("Abra uma referência, gere uma proposta ou escolha um checkpoint.", "Muted")
@@ -445,10 +489,12 @@ class Workspaces:
         return view
 
     def set_comparison(self, original, pixels, title="Proposta", regions=None, switch=True, actionable=True,
-                       new_document=False):
+                       new_document=False, document_name=None, suggested_palette=None):
         self.original, self.proposal = original.copy(), pixels.copy()
         self.proposal_regions = regions or {}
         self.proposal_name = title
+        self.proposal_document_name = document_name
+        self.proposal_palette = suggested_palette
         self.original_title.setText("Base")
         self.proposal_doc, self.proposal_revision = self.doc, self.doc.revision
         self.proposal_layer = self.doc.state.layer
@@ -505,7 +551,10 @@ class Workspaces:
         if self.studio.can_replace():
             from ..document import Document
             height, width = self.proposal.shape[:2]
-            document = Document(width, height, self.prompt.text() or self.proposal_name, self.proposal)
+            name = self.proposal_document_name or self.prompt.text() or self.proposal_name
+            document = Document(width, height, name, self.proposal)
+            if self.proposal_palette:
+                document.state.palette = [tuple(color) for color in self.proposal_palette]
             document.current.regions = self.proposal_regions
             self._record("approve", self.original)
             self._clear_proposal()
@@ -551,7 +600,12 @@ class Workspaces:
                               button("Exportar", self.studio.export))
         controls.addStretch()
         layout.addLayout(controls)
-        layout.addWidget(button("Gerar sequência", self.studio.generate_animation), 0, Qt.AlignmentFlag.AlignLeft)
+        animation_tools = horizontal(button("Gerar sequência", self.studio.generate_animation),
+                                     button("Importar animação (JSON + PNG)", self.studio.import_animation),
+                                     button("Ajustar consistência", self.studio.normalize_animation),
+                                     button("Adicionar efeito", self.studio.add_animation_effect))
+        animation_tools.addStretch()
+        layout.addLayout(animation_tools)
         self.animation_native = image_panel(layout, "Frame nativo 1:1")
         self.animation_zoom = image_panel(layout, "Ampliação")
         layout.addWidget(button("Verificar consistência da sequência", self.analyze_animation), 0, Qt.AlignmentFlag.AlignLeft)

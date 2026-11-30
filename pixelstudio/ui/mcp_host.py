@@ -21,7 +21,7 @@ from .live_api import apply_window_tool
 BACKGROUND = {"analyze_frame_consistency", "analyze_patches", "analyze_sensitivity", "analyze_sprite",
               "compare_native_resolution", "compare_sprites", "find_similar_references", "generate_batch",
               "generate_variation", "get_visual_feedback", "learn_patch_vocabulary", "rank_candidates",
-              "reconstruct_image", "render_context", "render_preview"}
+              "reconstruct_image", "recover_pixel_grid", "render_context", "render_preview"}
 EXPORT_EXTENSIONS = {"pixelstudio": {".pixelstudio"}, "png": {".png"}, "ico": {".ico"}, "gif": {".gif"},
                      "apng": {".apng", ".png"}, "json": {".json"}, "palette": {".json", ".palette"},
                      "gpl": {".gpl"}, "sheet": {".png"}}

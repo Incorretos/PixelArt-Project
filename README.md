@@ -4,11 +4,13 @@ Estúdio desktop em Python e Qt para editar, analisar e gerar sprites RGBA em re
 
 ## Iniciar no Windows
 
-Abra `Iniciar.cmd` ou `dist/mcp-ao-vivo/PixelArtStudio/PixelArtStudio.exe`. A versão Windows x64 é portátil. Ao mover a distribuição, mantenha os dois executáveis e a pasta `_internal` juntos.
+Abra `Iniciar.cmd` ou `dist/atual/PixelArtStudio/PixelArtStudio.exe`. A versão Windows x64 é portátil. Ao mover a distribuição, mantenha os dois executáveis e a pasta `_internal` juntos.
 
 O editor abre um sprite original de demonstração. Abra [lamina.pixelstudio](examples/lamina.pixelstudio) pelo menu **Arquivo** para experimentar frames, checkpoints e regiões protegidas. O modo **Geração** cria propostas originais. No **Laboratório**, uma busca registra candidatos. Você pode compará-los em 1:1 e iniciar outra busca a partir de qualquer versão registrada.
 
 O **MCP ao vivo** abre o estúdio ou reutiliza a janela da pasta autorizada. O canvas acompanha cada lote e **Ferramentas → MCP ao vivo** mostra o cliente, as chamadas e as áreas alteradas. O mesmo painel permite pausar o acesso. Use `PixelArtStudioMcp.exe` na configuração stdio de um cliente MCP. [Configuração e limites de acesso](docs/API_REFERENCE.md#mcp)
+
+Em **Geração**, use **Abrir imagem para limpar a grade** para comparar a reconstrução e ajustar a resolução ou a paleta. Em **Animação**, importe um manifesto JSON com as folhas PNG ao lado, ajuste o apoio dos pés, aplique uma paleta ao clipe e adicione brilho, faíscas ou corte em camadas editáveis. [Formatos e ferramentas](docs/API_REFERENCE.md#grade-e-animação)
 
 ## Executar pelo código-fonte
 
