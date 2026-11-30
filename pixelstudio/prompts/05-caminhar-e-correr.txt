@@ -1,0 +1,11 @@
+Animar caminhada e corrida
+
+Sincroniza o apoio dos pés com o avanço e dá peso ao ciclo.
+
+PROMPT
+
+Anime [personagem] a [andar/correr] em [vista e direção]. Preserve altura dos membros, mão dos itens e peso do equipamento. Defina se o jogo moverá o personagem ou se o deslocamento pertence à animação. Para a primeira passada, desenhe contato do calcanhar, descida do quadril ao receber o peso, passagem do pé livre sob o corpo e elevação ao empurrar o chão. Repita com o apoio oposto, respeitando a assimetria do personagem. Para corrida, inclua a fase aérea e incline o corpo conforme o esforço.
+
+Use oito poses como esboço inicial de caminhada quando houver espaço. Coloque as poses de contato lado a lado e depois as de passagem. O joelho da perna livre precisa atravessar uma trajetória diferente da perna de apoio. Ombros e quadril contrabalançam. Escudo pesado encurta o balanço daquele braço. A ponta da capa responde à mudança de direção depois do ombro.
+
+Reproduza sobre uma faixa de chão marcada, com a velocidade de jogo. Durante o apoio, o pé deve conservar aproximadamente a posição no chão do mundo. Em um ciclo desenhado no lugar, ele recua em relação ao corpo. Por exemplo, um avanço de 4 px do personagem em 100 ms pede cerca de 4 px de recuo do ponto de apoio nesse intervalo. Examine também o último quadro passando ao primeiro. Ajuste a passada ou a duração até o pé firmar. Entregue ciclo, sentido, duração por pose e velocidade usada na prévia.

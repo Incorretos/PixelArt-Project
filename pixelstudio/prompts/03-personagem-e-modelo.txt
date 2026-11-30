@@ -1,0 +1,11 @@
+Criar o personagem que servirá de modelo
+
+Fixa proporções, equipamento e personalidade antes de produzir os clipes.
+
+PROMPT
+
+Crie [personagem] em [célula], visto de [câmera], para [uso]. Se houver uma referência aprovada, use-a para identificar três traços pelos quais alguém o reconheceria entre outros personagens. Defina a relação cabeça/tronco, a largura das botas e qual mão carrega cada objeto. Registre direita e esquerda do próprio personagem.
+
+Desenhe a pose neutra com peso em uma perna, ombros coerentes com esse apoio e mão fechada em torno da empunhadura. Abra um intervalo de fundo onde dois volumes se confundiriam. Faça a expressão sobreviver em 1×. Em personagem com capacete, o recorte da viseira precisa emoldurar o rosto até nas sombras. Use mais detalhe no rosto e no emblema, menos nas superfícies secundárias.
+
+Entregue o modelo com paleta e papéis das cores, lado da luz, linha do chão e um ponto de ancoragem em pixels. Monte uma pequena prova com a pose neutra, o corpo recolhido e o braço afastado. Se uma pose revelar cintura vazia ou braço saindo do escudo, reconstrua a área antes de multiplicar as ações.

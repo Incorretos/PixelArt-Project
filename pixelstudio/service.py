@@ -14,6 +14,7 @@ import numpy as np
 from . import analysis, animation_io, art_direction, effects, experiments, generation, grid, imaging, motion, palette, research, rig
 from .document import Document, FULL, LOCKS, boolean_mask, matrix, rgba
 from .knowledge import Knowledge
+from . import pose_review, prompt_catalog, prompt_composer
 
 
 def tool(write=False):
@@ -200,6 +201,53 @@ class Service:
         self.document._standalone()
         self.document = animation_io.import_animation(self.path(path, True))
         return self.document.metadata()
+
+    @tool()
+    def get_sprite_prompt_options(self):
+        """Lista movimentos, direções, detalhes, valores padrão e limites para preparar um pedido de sprite."""
+        return prompt_composer.options_catalog()
+
+    @tool()
+    def list_prompt_templates(self):
+        """Lista os prompts incluídos no estúdio. Os arquivos pessoais ficam na interface local."""
+        prompts, _ = prompt_catalog.load_catalog(self.root, include_personal=False)
+        return [{"id": item.filename, "name": item.title, "summary": item.summary, "example": item.is_example}
+                for item in prompts]
+
+    def _studio_prompt(self, template):
+        prompts, _ = prompt_catalog.load_catalog(self.root, include_personal=False)
+        for item in prompts:
+            if item.filename == template:
+                return item
+        raise ValueError("Escolha um ID da ferramenta list_prompt_templates.")
+
+    @tool()
+    def get_prompt_template(self, template: str):
+        """Lê o texto de um prompt do estúdio pelo ID retornado por list_prompt_templates."""
+        item = self._studio_prompt(template)
+        return {"id": item.filename, "name": item.title, "summary": item.summary, "prompt": item.text,
+                "example": item.is_example}
+
+    @tool()
+    def build_sprite_prompt(self, options: dict, template: str | None = None):
+        """Monta o pedido completo e o prompt de cada folha sem gerar imagem nem alterar o documento."""
+        return prompt_composer.compose(options, self._studio_prompt(template) if template is not None else None)
+
+    def _prepare_prompt_sheets(self, paths, options):
+        if not 1 <= len(paths) <= prompt_composer.MAX_SHEETS:
+            raise ValueError("Informe de 1 a 12 folhas PNG do workspace.")
+        return animation_io.prepare_prompt_sheets([self.path(path, True) for path in paths], options)
+
+    @tool()
+    def review_sprite_prompt_sheets(self, paths: list[str], options: dict):
+        """Confere a grade, escala aparente e linha de apoio dos PNGs antes de alterar o projeto."""
+        return self._prepare_prompt_sheets(paths, options)[1]
+
+    @tool(True)
+    def import_sprite_prompt_sheets(self, paths: list[str], options: dict):
+        """Importa os PNGs do pedido e inclui um relatório de escala e apoio por folha e célula."""
+        self.document, report = self._prepare_prompt_sheets(paths, options)
+        return {**self.document.metadata(), "geometry_review": report}
 
     @tool()
     def get_sprite_metadata(self):
@@ -633,6 +681,34 @@ class Service:
                  "anchors": frame.anchors, **({"rgba": self.document.composite(i)} if include_pixels else {})}
                 for i, frame in enumerate(self.document.state.frames)]
 
+    def _animation_strip(self, indices, scale, overlays=None):
+        doc = self.document
+        if (not isinstance(indices, list) or not 1 <= len(indices) <= 9
+                or any(type(i) is not int or not 0 <= i < len(doc.state.frames) for i in indices)):
+            raise ValueError("Escolha de 1 a 9 quadros existentes para a prévia")
+        if type(scale) is not int or scale not in (1, 2):
+            raise ValueError("Use a prévia em escala 1× ou 2×")
+        frames = []
+        for i in indices:
+            base = doc.composite(i)
+            if overlays and i in overlays:
+                base = np.array(imaging.preview(base, scene=[(overlays[i], 0, 0)]))
+            frames.append(base)
+        return {"frames": indices, "durations_ms": [doc.state.frames[i].duration for i in indices],
+                "image": imaging.image_data(imaging.context(frames[0], frames[1:], scale, "xadrez"))}
+
+    @tool()
+    def preview_animation_strip(self, frames: list[int], scale: int = 1):
+        """Mostra até 9 poses em ordem e suas durações. A grade usa três colunas e não altera o projeto."""
+        return self._animation_strip(frames, scale)
+
+    @tool(True)
+    def assemble_animation_clip(self, clip: str, direction: str, sources: list[int],
+                                durations: list[int] | None = None):
+        """Copia de 2 a 24 poses desenhadas para uma nova ação, na ordem de sources, mantendo camadas e âncoras."""
+        frames = motion.assemble_clip(self.document, clip, direction, sources, durations)
+        return {"frames": frames, "sprite": self.document.metadata()}
+
     @tool()
     def analyze_frame_consistency(self, clip: str | None = None, direction: str | None = None):
         """Mede tremulação, mudanças de paleta, proporções e deslocamentos por sequência."""
@@ -650,15 +726,34 @@ class Service:
         return reports
 
     @tool(True)
-    def normalize_animation(self, align_feet: bool = True, colors: int | None = None):
-        """Alinha o clipe e compartilha a paleta a partir do quadro ativo."""
-        return motion.normalize_clip(self.document, align_feet, colors)
+    def normalize_animation(self, align_feet: bool = True, colors: int | None = None, contacts_only: bool = False):
+        """Alinha o clipe. Com contacts_only, move apenas no eixo Y os quadros com âncora 'apoio'."""
+        return motion.normalize_clip(self.document, align_feet, colors, contacts_only)
+
+    @tool()
+    def review_animation_geometry(self, reference_frame: int | None = None):
+        """Mede mudanças de silhueta e de apoio por quadro, excluindo as camadas de efeito do estúdio."""
+        return pose_review.review(self.document, reference_frame)
 
     @tool(True)
     def add_animation_effect(self, kind: str, radius: int = 6, position: list[int] | None = None,
                              whole_clip: bool = False):
-        """Desenha Brilho, Faíscas ou Corte em uma camada independente."""
+        """Desenha Brilho, Faíscas, Corte, Impacto, Poeira ou Chama em uma camada independente."""
         return effects.add_effect(self.document, kind, radius, position, whole_clip)
+
+    @tool()
+    def preview_clip_effect(self, kind: str, start_frame: int, duration_ms: int, radius: int = 6,
+                            anchor: str | None = None, color: list[int] | None = None):
+        """Mostra amostras do efeito composto sobre a ação atual, a partir do quadro de início."""
+        entries = effects.clip_effect_frames(self.document, kind, start_frame, duration_ms, radius, anchor, color)
+        sampled = [entries[i] for i in np.linspace(0, len(entries)-1, min(9, len(entries)), dtype=int)]
+        return self._animation_strip([i for i, _ in sampled], 1, dict(sampled))
+
+    @tool(True)
+    def add_clip_effect(self, kind: str, start_frame: int, duration_ms: int, radius: int = 6,
+                        anchor: str | None = None, color: list[int] | None = None):
+        """Aplica efeito nativo em camadas editáveis da ação atual, com início, duração e âncora por quadro."""
+        return effects.add_clip_effect(self.document, kind, start_frame, duration_ms, radius, anchor, color)
 
     @tool(True)
     def generate_rig_animation(self, action: str, parts: dict, count: int = 6, duration: int = 100):

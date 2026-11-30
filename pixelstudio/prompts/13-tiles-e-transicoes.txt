@@ -1,0 +1,11 @@
+Desenhar terreno que encaixa
+
+Cria tiles repetíveis e corrige costuras e padrões que chamam atenção no mapa.
+
+PROMPT
+
+Crie um conjunto de [terreno A] que encontra [terreno B], em tiles de [tamanho]. Determine se o encontro se dá pelas bordas ou pelos cantos conforme o uso. Desenhe um centro de cada terreno e uma pequena amostra maior que um tile para decidir o tamanho das manchas, pedras e variações de luz. Derive as peças mantendo a fase das formas que atravessam cada fronteira.
+
+Monte no próprio rascunho uma linha reta, um canto saliente, um canto reentrante, uma ilha e uma passagem estreita. Quando o conjunto for de conexões pelas bordas, experimente também uma junção em T e um cruzamento, se fizerem parte do pedido. Desenhe variantes de centro que tenham a mesma borda compatível e motivos internos em posições diferentes.
+
+Prove o centro em um mosaico 3×3 e as transições em um mapa irregular. Procure uma linha clara que denuncia a grade, uma pedra repetida como estampa e um canto que liga dois terrenos na diagonal por engano. Corrija a peça e verifique todos os vizinhos que a usam. Entregue a grade de tiles e o mapa de prova no mesmo tamanho nativo.

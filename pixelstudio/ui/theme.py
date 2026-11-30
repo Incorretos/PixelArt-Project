@@ -18,6 +18,8 @@ PATHS = {
     "rect": [[(4,7),(4,4),(7,4)],[(13,4),(16,4),(16,7)],[(4,13),(4,16),(7,16)],[(13,16),(16,16),(16,13)]],
     "lasso": [[(6,14),(3,12),(4,7),(8,4),(14,5),(17,9),(15,13),(11,15),(8,14),(6,14),(6,17),(9,18),(10,16)]],
     "move": [[(10,3),(10,17)],[(3,10),(17,10)],[(7,6),(10,3),(13,6)],[(7,14),(10,17),(13,14)],[(6,7),(3,10),(6,13)],[(14,7),(17,10),(14,13)]],
+    "pan": [[(7,11),(7,5),(9,4),(10,5),(10,9),(10,3),(12,3),(13,4),(13,9),(13,5),(15,5),
+             (16,6),(16,10),(17,8),(19,9),(18,14),(15,17),(9,17),(5,13),(4,10),(5,9),(7,11)]],
     "shade": [[(10,2),(16,7),(18,12),(14,17),(6,17),(2,12),(4,7),(10,2)],[(10,3),(10,17)]],
     "grid": [[(4,4),(16,4),(16,16),(4,16),(4,4)],[(8,4),(8,16)],[(12,4),(12,16)],[(4,8),(16,8)],[(4,12),(16,12)]],
     "undo": [[(8,4),(4,8),(8,12)],[(4,8),(12,8),(16,11),(15,15),(12,17),(8,17)]],
@@ -27,6 +29,7 @@ PATHS = {
     "save": [[(4,3),(14,3),(17,6),(17,17),(4,17),(4,3)],[(7,3),(7,8),(14,8),(14,3)],[(7,17),(7,12),(14,12),(14,17)]],
     "spark": [[(10,2),(12,8),(18,10),(12,12),(10,18),(8,12),(2,10),(8,8),(10,2)],[(16,2),(16,6)],[(14,4),(18,4)]],
     "play": [[(7,4),(16,10),(7,16),(7,4)]],
+    "pause": [[(7,4),(7,16)],[(13,4),(13,16)]],
     "stop": [[(6,6),(14,6),(14,14),(6,14),(6,6)]],
     "plus": [[(5,10),(15,10)],[(10,5),(10,15)]],
     "minus": [[(5,10),(15,10)]],
@@ -110,4 +113,23 @@ def stylesheet(c):
     QSplitter::handle {{ background: {c['line']}; }}
     QProgressBar {{ border: 1px solid {c['line']}; background: {c['stage']}; text-align: center; }}
     QProgressBar::chunk {{ background: {c['accent_button']}; }}
+    #PromptPageTitle {{ background: transparent; font-size: 28px; font-weight: 700; }}
+    #PromptTabs QTabBar::tab {{ border: 0; padding: 7px 18px; border-radius: 7px;
+                              font-weight: 600; background: {c['window']}; }}
+    #PromptTabs QTabBar::tab:selected {{ color: {c['accent']}; background: {c['selected']}; }}
+    #PromptCard {{ background: {c['panel']}; border: 1px solid {c['line']}; border-radius: 11px; }}
+    #PromptField, #PromptCard QCheckBox {{ background: transparent; }}
+    #PromptSection {{ background: transparent; font-size: 15px; font-weight: 650; }}
+    #PromptOverview {{ background: {c['selected']}; color: {c['accent']}; border-radius: 6px;
+                       padding: 9px 11px; font-weight: 650; }}
+    #PromptPage QLineEdit, #PromptPage QComboBox, #PromptPage QSpinBox, #PromptPage QPlainTextEdit {{
+        border-radius: 7px; padding: 6px; font-size: 13px;
+    }}
+    #PromptPage QPushButton {{ border-radius: 7px; padding: 6px 10px; }}
+    #PromptPage QPushButton[promptChip="true"] {{ font-weight: 570; padding: 5px 6px; }}
+    #PromptPage QPushButton[promptChip="true"]:disabled, #PromptPage QSpinBox:disabled {{
+        color: {c['muted']}; background: {c['window']};
+    }}
+    #PromptPage QListWidget {{ border-radius: 8px; }}
+    #PromptPage QListWidget::item {{ padding: 7px 6px; }}
     """

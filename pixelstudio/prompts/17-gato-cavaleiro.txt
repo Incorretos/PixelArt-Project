@@ -1,0 +1,13 @@
+Gato cavaleiro — conjunto completo via MCP
+
+Prompt pronto para o personagem da conversa, com pulo de prova e ações nos dois sentidos.
+
+PROMPT
+
+Use o MCP ao vivo do Pixel Art Intelligence Studio para animar o gato cavaleiro da referência que acompanha meu pedido. Trabalhe em uma cópia editável do personagem, na janela visível, em células RGBA de 160×160. Preserve o rosto verde, as orelhas alaranjadas, o capuz azul-petróleo, a lua dourada, a espada e o escudo com espigas. Fixe a lateralidade pela referência, a altura da cabeça, a paleta e o ponto de apoio. Reserve margem para o segundo salto e para o arco da lâmina, usando a mesma escala em todos os clipes.
+
+Faça a prova de pulo primeiro. Mostre no canvas a guarda, o impulso agachado, o ápice com um joelho alto e a outra bota recolhida, e a aterrissagem com a bota dianteira recebendo o peso. Desenhe a túnica que aparece atrás da coxa e o antebraço que o escudo escondia. Na flexão, o joelho avança, a cintura baixa, a bota muda de orientação e a placa do ombro conserva sua forma. Compare os extremos com as fivelas do cinto alinhadas. Se as pernas ainda coincidirem, redesenhe essas poses e reproduza outra vez. Termine o pulo com a subida e a queda espaçadas de acordo com a velocidade. Na apresentação ao vivo, mostre também o arco em relação ao chão.
+
+Complete caminhada para esquerda e direita, pulo simples, ataque de espada, pulo com ataque, abaixar e pulo duplo. Faça os clipes em ambos os sentidos. Na caminhada, alterne o apoio e confira o contato contra o avanço do cenário. No ataque, o tronco gira e o escudo contrabalança a lâmina. No golpe aéreo, as pernas fazem contrapeso e o pouso recupera a guarda. No agachamento, os pés ficam apoiados e os joelhos abrem espaço para o peito. No pulo duplo, desenhe um segundo impulso no ar com recolhimento da outra perna e mudança visível da direção da capa. Restaure em cada vista o braço que segura o escudo e o desenho das espigas.
+
+Faça aparecer as poses principais no programa à medida que ficarem prontas. Use as ferramentas de edição e prévia disponíveis na sessão e respeite a pausa do estúdio. Nomeie os clipes e sentidos, confira as durações e examine a junção entre as ações. Entregue o projeto editável, a prévia em movimento e uma faixa 1× do pulo com impulso, ápice e pouso. Mostre o antes e o depois do pulo no mesmo enquadramento. Se algum resultado só pôde ser conferido quadro a quadro, identifique-o na entrega.

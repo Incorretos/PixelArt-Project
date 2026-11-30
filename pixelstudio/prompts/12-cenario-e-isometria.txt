@@ -1,0 +1,11 @@
+Desenhar objetos de cenário
+
+Assenta árvores, baús, móveis e construções na mesma perspectiva do mapa.
+
+PROMPT
+
+Desenhe [objeto de cenário] para [tipo de mapa], com base de [área ocupada em tiles ou pixels] e altura disponível [altura]. Use um pedaço do chão do jogo como referência quando houver. Marque a superfície que toca o chão antes de levantar o volume. Em vista lateral, estabeleça a linha de apoio. Em vista superior inclinada, defina o quanto do tampo se vê. Em isometria 2:1, use degraus de dois pixels horizontais para um vertical nas arestas de chão alinhadas aos eixos.
+
+Escolha um indício de escala, como a maçaneta na altura da mão do personagem. Distribua as massas por função: um baú precisa de tampa que se possa abrir, uma árvore de copa apoiada no tronco. Faça a face iluminada, a face em sombra e a sombra projetada obedecerem à mesma luz. Preserve os vazios sob galhos ou pernas.
+
+Monte uma prévia com duas cópias próximas e um personagem na frente e atrás, se disponível. Examine o contato com o piso, as bordas que se cruzam e a leitura a 1×. Entregue o objeto em transparência com o ponto de apoio indicado e a prévia no mapa.

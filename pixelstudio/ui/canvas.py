@@ -53,10 +53,24 @@ class Canvas(QWidget):
         if reset:
             self.selection = self.overlay = self.proposal_diff = None
             self.clear_mcp_pixels()
+            self._pan = None
+            self._show_tool_cursor()
             self.offset = QPoint()
             self.zoom = max(1, min(24, 384 // max(document.width, document.height)))
             self.zoom_changed.emit(self.zoom)
         self.refresh()
+
+    def set_tool(self, tool):
+        if self._start is not None or self._pan is not None:
+            return False
+        self.tool = tool
+        self._show_tool_cursor()
+        self.update()
+        return True
+
+    def _show_tool_cursor(self):
+        cursor = Qt.CursorShape.OpenHandCursor if self.tool == "pan" else Qt.CursorShape.CrossCursor
+        self.setCursor(cursor)
 
     def refresh(self):
         data = self.doc.composite()
@@ -171,7 +185,7 @@ class Canvas(QWidget):
                 painter.drawPolyline(QPolygon(points))
             else:
                 painter.drawLine(self.pixel_rect(board, *a).center(), self.pixel_rect(board, *b).center())
-        if self._cursor is not None and z >= 4:
+        if self._cursor is not None and self.tool != "pan" and z >= 4:
             painter.setPen(QColor(c["accent"]))
             painter.drawRect(self.pixel_rect(board, *self._cursor).adjusted(0, 0, -1, -1))
 
@@ -198,9 +212,16 @@ class Canvas(QWidget):
     def mousePressEvent(self, event):
         self.setFocus()
         point = event.position().toPoint()
-        if event.button() == Qt.MouseButton.MiddleButton:
-            self._pan = point
-            self.setCursor(Qt.CursorShape.ClosedHandCursor)
+        button = event.button()
+        if button == Qt.MouseButton.MiddleButton or (self.tool == "pan" and button == Qt.MouseButton.LeftButton):
+            if self._start is None and self._pan is None:
+                self._pan = button, point
+                self._cursor = None
+                self.hovered.emit(None)
+                self.setCursor(Qt.CursorShape.ClosedHandCursor)
+                self.update()
+            return
+        if self._pan is not None or self.tool == "pan":
             return
         position = self.position(point)
         if position is None or event.button() not in (Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton):
@@ -225,8 +246,9 @@ class Canvas(QWidget):
     def mouseMoveEvent(self, event):
         point = event.position().toPoint()
         if self._pan is not None:
-            self.offset += point - self._pan
-            self._pan = point
+            button, previous = self._pan
+            self.offset += point - previous
+            self._pan = button, point
             self.update()
             return
         self._cursor = self.position(point, self._start is not None)
@@ -243,9 +265,14 @@ class Canvas(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, event):
-        if event.button() == Qt.MouseButton.MiddleButton:
+        if self._pan is not None:
+            button, previous = self._pan
+            if event.button() != button:
+                return
+            self.offset += event.position().toPoint() - previous
             self._pan = None
-            self.setCursor(Qt.CursorShape.CrossCursor)
+            self._show_tool_cursor()
+            self.update()
             return
         if event.button() != Qt.MouseButton.LeftButton or self._start is None:
             return

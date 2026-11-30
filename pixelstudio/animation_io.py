@@ -8,6 +8,7 @@ from PIL import Image
 
 from .document import Document, MAX_FRAMES, dimensions
 from .motion import DIRECTIONS
+from . import generation, palette, pose_review, prompt_composer
 
 
 def _atlas(directory, filename, expected_size=None):
@@ -38,6 +39,14 @@ def _size(pair):
         raise ValueError("Informe largura e altura do quadro")
     dimensions(*pair)
     return tuple(pair)
+
+
+def _pixel_pivot(anchor, size):
+    if (not isinstance(anchor, list) or len(anchor) != 2
+            or any(type(v) not in (int, float) or not -1_000_000 <= v <= 1_000_000 for v in anchor)):
+        raise ValueError("Pivô do pacote inválido")
+    # Um pivô de borda precisa ser representado pelo pixel mais próximo no editor.
+    return [max(0, min(side-1, math.floor(value + .5))) for side, value in zip(size, anchor)]
 
 
 def _read_rect(sheet, rect, size):
@@ -104,12 +113,7 @@ def _forge(path, data):
     if not isinstance(pages, list) or not 1 <= len(pages) <= count:
         raise ValueError("Páginas PNG inválidas")
     size = _size(fallback["cellSize"])
-    anchor = data["encodedAnchor"]
-    if (not isinstance(anchor, list) or len(anchor) != 2
-            or any(type(v) not in (int, float) or not -1_000_000 <= v <= 1_000_000 for v in anchor)):
-        raise ValueError("Pivô do pacote inválido")
-    # Um pivô de borda precisa ser representado pelo pixel mais próximo no editor.
-    pivot = [max(0, min(side-1, math.floor(value + .5))) for side, value in zip(size, anchor)]
+    pivot = _pixel_pivot(data["encodedAnchor"], size)
 
     def entries():
         first = 0
@@ -131,6 +135,31 @@ def _forge(path, data):
     return _assemble(clip, size, entries())
 
 
+def _pixelfx(path, data):
+    meta = data["meta"]
+    effect = meta["pixelfx"]
+    count = _integer(effect["frames"], 1, MAX_FRAMES)
+    frames = data["frames"]
+    if not isinstance(frames, list) or len(frames) != count:
+        raise ValueError("O pacote PixelFX precisa conter todos os quadros na ordem de reprodução")
+    size = _size(effect["frameSize"])
+    pivot = _pixel_pivot(effect["pivot"], size)
+    clip = effect["name"]
+    sheet = _atlas(path.parent, meta["image"], (meta["size"]["w"], meta["size"]["h"]))
+
+    def entries():
+        for row in frames:
+            rect = row["frame"]
+            if row["rotated"] is not False or row["trimmed"] is not False:
+                raise ValueError("Use a exportação PixelFX com células inteiras e sem rotação")
+            if _size([rect["w"], rect["h"]]) != size:
+                raise ValueError("O quadro não tem as dimensões declaradas pelo PixelFX")
+            pixels = _read_rect(sheet, (rect["x"], rect["y"]), size)
+            yield pixels, row["duration"], clip, "S", {"pivô": pivot}
+
+    return _assemble(clip, size, entries())
+
+
 def import_animation(path):
     path = Path(path).resolve(strict=True)
     if path.suffix.lower() != ".json":
@@ -147,6 +176,76 @@ def import_animation(path):
             return _native(path, data)
         if data.get("schemaVersion") == "3.0":
             return _forge(path, data)
+        meta = data.get("meta")
+        if isinstance(meta, dict) and meta.get("app") == "https://github.com/patch-gg/pixelfx":
+            return _pixelfx(path, data)
     except (KeyError, TypeError, AttributeError, RecursionError) as error:
         raise ValueError("Estrutura de manifesto de animação inválida") from error
-    raise ValueError("Use um manifesto de spritesheet do estúdio ou animation.json 3.0 do Forge")
+    raise ValueError("Use um manifesto PNG + JSON do estúdio, do Forge 3.0 ou do PixelFX")
+
+
+def import_prompt_sheets(paths, options):
+    """Converte folhas geradas na grade planejada para clipes RGBA nativos."""
+    settings = prompt_composer.normalize(options)
+    sheets, total = prompt_composer.plan_sheets(settings)
+    if len(paths) != len(sheets):
+        raise ValueError("Informe um PNG por folha, na ordem do pedido.")
+    if len(set(paths)) != len(paths):
+        raise ValueError("Use um PNG diferente para cada folha.")
+    width, height = settings["width"], settings["height"]
+    samples, frames = [], []
+    sample_step = max(1, 32768 // total)
+    for path, plan in zip(paths, sheets):
+        sheet = _atlas(path.parent, path.name)
+        columns, rows = plan["columns"], plan["rows"]
+        sheet_height, sheet_width = sheet.shape[:2]
+        if sheet_width < columns or sheet_height < rows:
+            raise ValueError(f'A folha {plan["number"]} é menor que a grade.')
+        for index, cell in enumerate(plan["cells"]):
+            row, col = divmod(index, columns)
+            y, bottom = round(row * sheet_height / rows), round((row + 1) * sheet_height / rows)
+            x, right = round(col * sheet_width / columns), round((col + 1) * sheet_width / columns)
+            source = sheet[y:bottom, x:right]
+            opaque = source[..., 3] >= 160
+            where = f'folha {plan["number"]}, célula {index + 1}'
+            if not opaque.any():
+                raise ValueError(f"Posição sem sprite em {where}.")
+            if opaque[0].any() or opaque[-1].any() or opaque[:, 0].any() or opaque[:, -1].any():
+                raise ValueError(f"Sprite ou fundo encosta no recorte em {where}. Revise a grade e a transparência.")
+            scale = min(width / source.shape[1], height / source.shape[0])
+            w, h = max(1, round(source.shape[1] * scale)), max(1, round(source.shape[0] * scale))
+            prepared = source.copy()
+            prepared[~opaque] = 0
+            sprite = generation.reconstruct(prepared, w, h, 256)
+            visual = sprite[sprite[..., 3] > 0]
+            if not len(visual):
+                raise ValueError(f"A resolução final apagou o sprite em {where}.")
+            samples.append(visual[::max(1, math.ceil(len(visual) / sample_step))])
+            native = np.zeros((height, width, 4), np.uint8)
+            nx, ny = (width - w) // 2, (height - h) // 2
+            native[ny:ny+h, nx:nx+w] = sprite
+            frames.append((native, cell))
+        for index in range(len(plan["cells"]), rows * columns):
+            row, col = divmod(index, columns)
+            y, bottom = round(row * sheet_height / rows), round((row + 1) * sheet_height / rows)
+            x, right = round(col * sheet_width / columns), round((col + 1) * sheet_width / columns)
+            if (sheet[y:bottom, x:right, 3] >= 160).any():
+                raise ValueError(f'A folha {plan["number"]} tem arte numa célula que deveria estar vazia.')
+    pooled = np.concatenate(samples).reshape(1, -1, 4)
+    quantized = palette.quantize(pooled, settings["colors"], method="median")
+    colors = [row["rgba"] for row in palette.palette_info(quantized, settings["colors"])]
+    entries = ((palette.apply_palette(native, colors), cell["duration_ms"],
+                prompt_composer.ACTIONS[cell["action"]][0], cell["direction"], {})
+               for native, cell in frames)
+    return _assemble(settings["subject"], (width, height), entries)
+
+
+def prepare_prompt_sheets(paths, options):
+    """Importa e identifica na grade os quadros que merecem revisão."""
+    document = import_prompt_sheets(paths, options)
+    sheets, _ = prompt_composer.plan_sheets(prompt_composer.normalize(options))
+    report = pose_review.review(document)
+    locations = ((page["number"], cell) for page in sheets for cell in range(1, len(page["cells"]) + 1))
+    for row, (sheet, cell) in zip(report["frames"], locations, strict=True):
+        row.update({"sheet": sheet, "cell": cell})
+    return document, report

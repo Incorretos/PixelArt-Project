@@ -92,6 +92,51 @@ class SpriteWorkflowTests(unittest.TestCase):
                     service.call("import_animation", {"path": manifest.name})
                 self.assertIs(service.document, doc)
 
+    def test_pixelfx_import_preserves_order_duration_anchor_and_alpha(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            left = original_frame()
+            right = original_frame(1)
+            right[2, 7] = (80, 155, 248, 124)
+            Image.fromarray(np.concatenate([left, right], axis=1)).save(root / "faíscas.png")
+            data = {
+                "frames": [
+                    {"frame": {"x": x, "y": 0, "w": 16, "h": 12},
+                     "rotated": False, "trimmed": False, "duration": duration}
+                    for x, duration in ((16, 83), (0, 125))
+                ],
+                "meta": {
+                    "app": "https://github.com/patch-gg/pixelfx",
+                    "image": "faíscas.png",
+                    "size": {"w": 32, "h": 12},
+                    "pixelfx": {"frames": 2, "frameSize": [16, 12], "pivot": [8, 9], "name": "Faíscas"},
+                },
+            }
+            path = root / "efeito.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            service = Service(root)
+            self.addCleanup(service.close)
+            service.call("import_animation", {"path": path.name})
+            doc = service.document
+            self.assertEqual(doc.state.name, "Faíscas")
+            for index, (expected, duration) in enumerate(((right, 83), (left, 125))):
+                frame = doc.state.frames[index]
+                self.assertEqual((frame.clip, frame.duration, frame.anchors),
+                                 ("Faíscas", duration, {"pivô": (8, 9)}))
+                np.testing.assert_array_equal(doc.composite(index), expected)
+            for invalid in ("../faíscas.png", "https://example.org/faíscas.png"):
+                data["meta"]["image"] = invalid
+                path.write_text(json.dumps(data), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "mesma pasta"):
+                    service.call("import_animation", {"path": path.name})
+                self.assertIs(service.document, doc)
+            data["meta"]["image"] = "faíscas.png"
+            data["frames"][0]["frame"]["x"] = 32
+            path.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "fora dos limites"):
+                service.call("import_animation", {"path": path.name})
+            self.assertIs(service.document, doc)
+
     def test_clip_alignment_shared_palette_and_reversible_effect_layers(self):
         doc = Document(16, 12, "Original", original_frame())
         doc.frame_settings(90, "Ataque", "L")
@@ -131,3 +176,79 @@ class SpriteWorkflowTests(unittest.TestCase):
         self.assertEqual(doc.state.frame, 0)
         np.testing.assert_array_equal(doc.composite(1), original_frame(1))
         np.testing.assert_array_equal(doc.composite(2), original_frame(2))
+
+    def test_geometry_review_and_contact_alignment_preserve_airborne_poses(self):
+        with TemporaryDirectory() as tmp:
+            service = Service(tmp)
+            self.addCleanup(service.close)
+            doc = service.document = Document(16, 12, "Pulo", original_frame())
+            doc.frame_settings(100, "Pulo", "L", {"apoio": [7, 9]})
+            airborne = original_frame(dy=-2)
+            doc.add_frame(False, airborne)
+            doc.frame_settings(80, "Pulo", "L", {"pé": [7, 7]})
+            spark = np.zeros(doc.shape, np.uint8)
+            spark[0, 15] = [255, 245, 140, 255]
+            doc.add_layer("Efeito · Faíscas", spark)
+            doc.add_frame(False, original_frame(dx=2, dy=2))
+            doc.frame_settings(140, "Pulo", "L", {"apoio": [9, 11]})
+            doc.select(0)
+            report = service.call("review_animation_geometry", {})
+            self.assertEqual(report["references"]["L"], {"frame": 0, "ground_y": 9, "source": "marked"})
+            self.assertEqual(report["frames"][1]["height_px"], report["frames"][0]["height_px"])
+            self.assertFalse(report["frames"][1]["grounded"])
+            self.assertEqual(report["frames"][1]["issues"], [])
+            self.assertEqual(report["frames"][2]["issues"], [{"code": "ground_offset", "dy": 2, "reference": 0}])
+            result = service.call("normalize_animation", {"contacts_only": True})
+            self.assertEqual(result["shifts"], [{"frame": 0, "dx": 0, "dy": 0}, {"frame": 1, "dx": 0, "dy": 0},
+                                                {"frame": 2, "dx": 0, "dy": -2}])
+            np.testing.assert_array_equal(doc.state.frames[1].layers[0].pixels, airborne)
+            np.testing.assert_array_equal(doc.composite(2), original_frame(dx=2))
+            self.assertEqual(doc.state.frames[2].anchors["apoio"], (9, 9))
+            doc.undo()
+            np.testing.assert_array_equal(doc.composite(2), original_frame(dx=2, dy=2))
+
+    def test_pose_assembly_and_timed_effects_preserve_source(self):
+        with TemporaryDirectory() as tmp:
+            service = Service(tmp)
+            self.addCleanup(service.close)
+            doc = service.document = Document(16, 12, "Prova", original_frame())
+            doc.add_layer("Escudo")
+            doc.paint([[4, 4, [205, 105, 55, 255]]])
+            doc.frame_settings(120, "Referência", "L", {"contato": [7, 6]})
+            doc.add_frame(True)
+            doc.frame_settings(60, "Estudo", "L", {"contato": [9, 6]})
+            layer = doc.active.pixels.copy()
+            revision = doc.revision
+            strip = service.call("preview_animation_strip", {"frames": [1, 0], "scale": 2})
+            self.assertEqual(strip["image"]["mimeType"], "image/png")
+            self.assertEqual(strip["durations_ms"], [60, 120])
+            self.assertEqual(doc.revision, revision)
+            result = service.call("assemble_animation_clip", {
+                "clip": "Golpe", "direction": "L", "sources": [1, 0, 1, 0],
+                "durations": [170, 40, 90, 110],
+            })
+            self.assertEqual(result["frames"], [2, 3, 4, 5])
+            self.assertEqual(doc.state.frame, 2)
+            self.assertEqual(doc.state.frames[2].anchors["contato"], (9, 6))
+            self.assertEqual(doc.state.frames[3].anchors["contato"], (7, 6))
+            for frame in doc.state.frames:
+                np.testing.assert_array_equal(frame.layers[1].pixels, layer)
+            selected = {"kind": "Impacto", "start_frame": 3, "duration_ms": 100, "radius": 3,
+                        "anchor": "contato", "color": [75, 177, 226, 255]}
+            revision = doc.revision
+            self.assertEqual(service.call("preview_clip_effect", selected)["frames"], [3, 4])
+            self.assertEqual(doc.revision, revision)
+            self.assertEqual(service.call("add_clip_effect", selected)["frames"], [3, 4])
+            self.assertEqual([len(frame.layers) for frame in doc.state.frames], [2, 2, 2, 3, 3, 2])
+            self.assertTrue(doc.undo())
+            self.assertEqual([len(frame.layers) for frame in doc.state.frames], [2] * 6)
+            doc.select(4)
+            doc.set_lock(doc.box_mask(0, 0, 16, 12))
+            doc.select(2)
+            revision = doc.revision
+            with self.assertRaisesRegex(ValueError, "protegidos"):
+                service.call("add_clip_effect", selected)
+            self.assertEqual(doc.revision, revision)
+            self.assertEqual(doc.state.frame, 2)
+            self.assertEqual([len(frame.layers) for frame in doc.state.frames], [2] * 6)
+            np.testing.assert_array_equal(doc.state.frames[0].layers[1].pixels, layer)

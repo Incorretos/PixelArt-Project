@@ -16,10 +16,10 @@ A [especificação original](REQUIREMENTS.md) está preservada. A [matriz granul
 | 11. Autocorreção | Orçamento, escopo, ranking, ramificações, rollback, histórico e propostas multimodais opcionais | Testado localmente. Resultados do modelo externo precisam de validação |
 | 12. Qualidade | Critérios ponderados, comparação pareada, Pareto, heurísticas e adaptação por preferência | Experimental para qualidade subjetiva |
 | 13. Alternativas | Cinco métodos, cinco tipos de mutação/recombinação, semente e candidatos rejeitados | Testado |
-| 14. Editor | Ferramentas, camadas, proteção, superfícies de revisão, checkpoint e quantização | Testado |
-| 15. Animação | Frames, grupos, oito direções, pivôs, onion skin, linha do tempo, poses articuladas e via gerador externo, importação PNG + JSON, consistência, efeitos em camadas e exportação | Testado localmente. As poses do provedor passaram por testes com respostas simuladas |
+| 14. Editor | Ferramentas, mão para navegar no zoom, camadas, proteção, superfícies de revisão, checkpoint e quantização | Testado |
+| 15. Animação | Frames, grupos, pivôs, onion skin, montagem de poses em camadas, efeitos sincronizados, prévia em loop, revisão de escala e apoio por quadro, alinhamento de contatos marcados, importação PNG + JSON e exportação | Fluxo nativo testado localmente. A confirmação de escala e apoio estimados é visual. As poses do adaptador Retro Diffusion passaram por testes com respostas simuladas |
 | 16. Preferências | Aprovações, escolhas pareadas, perfil persistente e influência em avaliações futuras | Testado. Aprendizado estatístico experimental |
-| 17. Interface | Sete espaços de trabalho, temas, docks, painel de IA e atividade MCP com destaques, propostas e pausa | Testado |
+| 17. Interface | Oito áreas de trabalho, incluindo configurador visual de folhas, biblioteca e abertura do pedido pelo MCP. Pasta inicial para abrir e salvar projetos editáveis, importação de imagens, temas, docks e painel de atividade MCP | Testado |
 | 18. Exportação | PNG, GIF, APNG, ICO, spritesheets, JSON, GPL, datasets, lotes e projeto editável | Testado |
 | 19. Desempenho | NumPy/SciPy, cache de análise, jobs, limites temporais e memória, executável Windows | Testado no Windows usado no desenvolvimento |
 | 20. Validação | Testes Qt, motores, regressões, comunicação, cancelamento, proteção e benchmarks | Testado para implementações disponíveis |

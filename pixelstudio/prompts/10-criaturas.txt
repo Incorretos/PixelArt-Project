@@ -1,0 +1,13 @@
+Animar criaturas conforme sua anatomia
+
+Escolhe apoios e movimentos adequados a roedores, aves e criaturas gelatinosas.
+
+PROMPT
+
+Crie [animal ou criatura] em [tamanho e vista] e anime [ação]. Desenhe primeiro uma postura que reconheça a espécie pela silhueta. Para um rato, compare focinho, arco das costas, posição das orelhas e afilamento da cauda. Escolha um comportamento com intenção, como farejar, andar cauteloso ou disparar. Observe uma referência de movimento da espécie quando disponível e explicite se a passada foi estilizada.
+
+Para um quadrúpede, faça uma pequena tabela de quais patas tocam o chão nas poses principais. Um trote alterna pares diagonais. Numa caminhada, desfase os quatro contatos. No salto de um roedor, mostre as patas traseiras recolhidas sob o corpo antes de se estenderem. A cauda acompanha mudanças de direção a partir da base e transmite a curva até a ponta.
+
+Para uma ave, desenhe abertura e recolhimento da asa com silhuetas diferentes, mantendo o ombro ligado ao corpo. Para uma criatura gelatinosa, faça a base aderir ao chão enquanto o volume se acumula e se projeta. Siga apenas o ramo que descreve a criatura.
+
+Entregue a pose de identificação e o ciclo. Examine a altura de exibição: patas distantes precisam continuar distinguíveis e a cauda deve manter a conexão quando passar diante do corpo.

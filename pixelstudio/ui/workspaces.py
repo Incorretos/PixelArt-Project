@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from .canvas import thumbnail
-from .widgets import button, combo, horizontal, label, page, spin
+from .widgets import button, combo, horizontal, label, page, playback_scope_picker, spin
 from .. import analysis, art_direction, experiments, generation, grid, imaging, research
 
 
@@ -696,7 +696,9 @@ class Workspaces:
 
     def _animation(self):
         view, layout = page("Animação")
+        self.animation_playback_scope = playback_scope_picker(self.studio)
         controls = horizontal(button("Reproduzir / pausar", self.studio.toggle_play, True, "play"),
+                              self.animation_playback_scope,
                               button("Adicionar frame", lambda: self.studio.edit(self.doc.add_frame, False)),
                               button("Propriedades do frame", self.studio.frame_options),
                               button("Importar spritesheet", self.studio.import_sheet),
@@ -713,17 +715,76 @@ class Workspaces:
                                     button("Articular camadas…", self.studio.generate_rig)))
         self.animation_native = image_panel(layout, "Frame nativo 1:1")
         self.animation_zoom = image_panel(layout, "Ampliação")
-        layout.addWidget(button("Verificar consistência da sequência", self.analyze_animation), 0, Qt.AlignmentFlag.AlignLeft)
+        layout.addLayout(horizontal(button("Revisar escala e chão", self.review_animation_geometry),
+                                    button("Verificar consistência da sequência", self.analyze_animation)))
+        self.pose_review_summary = label()
+        self.pose_review_summary.setWordWrap(True)
+        self.pose_issues = QListWidget()
+        self.pose_issues.setMinimumHeight(145)
+        self.pose_issues.itemActivated.connect(self.open_pose_issue)
+        self.pose_review_summary.hide()
+        self.pose_issues.hide()
+        self._pose_review_stamp = None
+        layout.addWidget(self.pose_review_summary)
+        layout.addWidget(self.pose_issues, 1)
         self.animation_details = text_output()
         layout.addWidget(self.animation_details, 1)
         return view
 
     def refresh_animation(self):
         image_pair(self.doc.composite(), self.animation_native, self.animation_zoom)
+        if self._pose_review_stamp is not None and self._pose_review_stamp != (self.doc, self.doc.revision):
+            self._pose_review_stamp = None
+            self.pose_issues.hide()
+            self.pose_review_summary.setText("Projeto alterado. Rode a revisão de escala e chão novamente.")
+
+    def review_animation_geometry(self):
+        self.studio.stop_play()
+        result = self.studio.guard(self.studio.service.review_animation_geometry)
+        if result is not None:
+            self.show_pose_review(result)
+
+    def show_pose_review(self, report):
+        self._pose_review_stamp = (self.doc, self.doc.revision)
+        self.animation_details.hide()
+        self.pose_issues.clear()
+        for row in report["frames"]:
+            if not row["issues"]:
+                continue
+            issues = []
+            for issue in row["issues"]:
+                if issue["code"] == "ground_offset":
+                    how = "apoio marcado" if row["foot_source"] == "marked" else "base estimada"
+                    issues.append(f'{how} a {issue["dy"]:+d} px da linha de chão')
+                elif issue["code"] == "support_shift":
+                    issues.append(f'base mudou {issue["dx"]:+d} px na horizontal. Confira o apoio')
+                elif issue["code"] == "silhouette_change":
+                    issues.append(f'altura da silhueta {issue["height_delta_px"]:+d} px. Confira a escala')
+                else:
+                    issues.append("quadro sem pixels visíveis do personagem")
+            location = f' · Folha {row["sheet"]}, célula {row["cell"]}' if "sheet" in row else ""
+            item = QListWidgetItem(f'Quadro {row["frame"] + 1} · {row["clip"]}{location} · ' + " | ".join(issues))
+            item.setData(Qt.ItemDataRole.UserRole, row["frame"])
+            self.pose_issues.addItem(item)
+        total = report["review_frames"]
+        text = (f"Revise {total} de {len(report['frames'])} quadros. Abra um aviso para ir à pose. "
+                "A silhueta varia com o gesto. Confirme visualmente a escala e o pé de apoio."
+                if total else "Nenhum desvio sinalizado nas medições. Confira o contato e a escala na reprodução.")
+        self.pose_review_summary.setText(text)
+        self.pose_review_summary.show()
+        self.pose_issues.setVisible(bool(total))
+
+    def open_pose_issue(self, item):
+        if self._pose_review_stamp == (self.doc, self.doc.revision):
+            self.studio.stop_play()
+            self.studio.select_frame(item.data(Qt.ItemDataRole.UserRole))
 
     def analyze_animation(self):
         result = self.studio.guard(self.studio.service.analyze_frame_consistency)
         if result is not None:
+            self.pose_issues.hide()
+            self.pose_review_summary.hide()
+            self.animation_details.show()
             self.animation_details.setPlainText(json.dumps(result, ensure_ascii=False, indent=2))
 
     def _lab(self):

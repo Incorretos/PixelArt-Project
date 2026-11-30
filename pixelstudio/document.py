@@ -452,17 +452,22 @@ class Document:
             self.select()
             self._changes = True
 
-    def add_frame(self, duplicate=True, pixels=None):
+    def add_frame(self, duplicate=True, pixels=None, *, source_frame=None):
         if len(self.state.frames) >= MAX_FRAMES:
             raise ValueError("Limite de frames atingido")
         current = self.current
+        if source_frame is not None:
+            if (not duplicate or type(source_frame) is not int
+                    or not 0 <= source_frame < len(self.state.frames)):
+                raise ValueError("Escolha um quadro existente para duplicar")
+            current = self.state.frames[source_frame]
         needed = self.width * self.height * 5
         if duplicate:
             needed = (current.locks.nbytes + sum(mask.nbytes for mask in current.regions.values())
                       + sum(layer.pixels.nbytes + (layer.mask.nbytes if layer.mask is not None else 0)
                             for layer in current.layers))
         self._can_allocate(needed)
-        data = copy.deepcopy(self.current) if duplicate else self._frame(
+        data = copy.deepcopy(current) if duplicate else self._frame(
             None if pixels is None else matrix(pixels, self.shape))
         if not duplicate and self.state.alpha_mode == "binary":
             for layer in data.layers:
@@ -514,10 +519,11 @@ class Document:
             self.state.palette_locked = locked
             self._changes = True
 
-    def composite(self, frame=None):
+    def composite(self, frame=None, *, exclude_layers=()):
         from PIL import Image
         layers = (self.current if frame is None else self.state.frames[frame]).layers
-        visible = [layer for layer in layers if layer.visible and layer.opacity]
+        visible = [layer for index, layer in enumerate(layers)
+                   if index not in exclude_layers and layer.visible and layer.opacity]
         if len(visible) == 1 and visible[0].opacity == 255 and visible[0].mask is None:
             return visible[0].pixels.copy()
         base = Image.new("RGBA", (self.width, self.height))

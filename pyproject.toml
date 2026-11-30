@@ -17,3 +17,6 @@ pixelstudio = "pixelstudio.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["pixelstudio*"]
+
+[tool.setuptools.package-data]
+pixelstudio = ["prompts/*.txt"]

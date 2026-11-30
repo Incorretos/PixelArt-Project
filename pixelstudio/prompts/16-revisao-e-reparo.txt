@@ -1,0 +1,11 @@
+Revisar e corrigir um sprite ou clipe
+
+Localiza o defeito num quadro, corrige a causa e compara o antes e o depois.
+
+PROMPT
+
+Revise [sprite ou clipe] no tamanho real de uso. Guarde o original. Para desenho estático, confira identificação em silhueta, ponto focal, materiais, bordas sobre dois fundos e aderência à referência. Para animação, reproduza com as durações reais e veja a emenda ou a transição seguinte. Depois compare quadro anterior, atual e seguinte por sobreposição.
+
+Localize o pior problema e nomeie o quadro e o trecho, por exemplo “na passagem do ápice à queda, a bota traseira se separa da perna”. Escolha a correção pelo sintoma. Para pé deslizando, compare contato com o movimento do chão. Para torso que pisca, compare os grupos de cor no referencial do próprio tronco. Para personagem rígido, alinhe os quadris e examine as articulações. Para recorte fantasma, oculte a peça e reconstrua o plano que ela revelava. Para um loop que engasga, confira se a mesma pose final e inicial ganhou duração em dobro.
+
+Aplique a menor alteração que conserte a causa, preservando as áreas aprovadas. Confira de novo os vizinhos no tempo e reproduza no ritmo de uso. Entregue o antes e o depois com escala, fundo, enquadramento e duração de reprodução comparáveis. Registre como medições apenas o que foi realmente lido, como dimensão, duração, número de cores e coordenada de apoio. Comente separadamente a percepção de peso, intenção e legibilidade. A revisão precisa apontar um quadro observável ou informar qual prévia ficou indisponível.

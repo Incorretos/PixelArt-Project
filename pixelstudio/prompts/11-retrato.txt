@@ -1,0 +1,11 @@
+Desenhar um retrato expressivo
+
+Mantém expressão e identidade em retratos pequenos e variantes de diálogo.
+
+PROMPT
+
+Desenhe um retrato de [personagem] em [largura × altura], para [diálogo, ficha ou avatar], com expressão [emoção]. Identifique a relação entre testa, distância dos olhos, nariz ou focinho e linha do queixo. Fixe o recorte na altura dos ombros ou do busto. Escolha uma área silenciosa junto ao foco para a expressão respirar. Em retrato pequeno, faça a direção do olhar depender de um pequeno grupo de pixels que se leia de ambos os lados da tela.
+
+Construa o rosto em planos de luz e sombra. Dê mais contraste à relação entre sobrancelha, pálpebra e boca do que à textura da roupa. Para a variante de expressão, mova sobrancelha e bochecha segundo a mesma intenção e redesenhe a boca. Mantenha crânio, posição da orelha distante e iluminação compatíveis.
+
+Entregue o neutro e a expressão solicitada com o mesmo enquadramento. Coloque-os lado a lado na dimensão em que aparecerão no diálogo. Se só a cor denunciar a mudança, ajuste o formato dos traços.

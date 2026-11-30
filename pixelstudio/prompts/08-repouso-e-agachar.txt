@@ -1,0 +1,11 @@
+Animar repouso e agachamento
+
+Dá vida ao personagem parado e preserva o equilíbrio quando ele baixa.
+
+PROMPT
+
+Anime [personagem] parado e depois se abaixando em [vista e tamanho]. Em repouso, escolha um movimento principal que combine com sua personalidade. Um guarda alerta expande o peito discretamente enquanto observa por cima do escudo. Espere um instante antes de deixar a ponta da capa responder. Mantenha o pé de apoio plantado e concentre a mudança nos poucos grupos de pixels que descrevem a respiração. Espaçe uma piscada para ela parecer um acontecimento.
+
+Para agachar, desenhe entrada, sustentação e saída. Abaixe quadril e joelhos entre as botas, abra espaço para o tronco e deixe o escudo passar à frente de parte do corpo. Redesenhe as dobras na cintura. Na sustentação, mostre como o personagem poderia manter o equilíbrio por vários segundos. Na saída, os pés pressionam o chão antes de a cabeça alcançar a altura neutra.
+
+Compare as silhuetas sobrepostas no mesmo ponto de apoio. Capacete e escudo devem conservar o próprio volume na pose baixa. Separe o repouso em ciclo, a entrada e saída em ações únicas e a pose baixa em sustentação. Mostre a transição de volta à guarda.

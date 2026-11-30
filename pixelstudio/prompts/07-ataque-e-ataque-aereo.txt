@@ -1,0 +1,11 @@
+Animar golpe de espada no chão e no ar
+
+Faz o golpe passar pelo corpo inteiro e conserva a ligação entre mão e lâmina.
+
+PROMPT
+
+Desenhe [personagem] executando um golpe de espada em [vista, direção e tamanho]. Marque guarda, antecipação, passagem rápida, extensão máxima e recuperação. Faça uma linha-guia provisória para a trajetória da ponta. Alterne o espaço percorrido conforme a velocidade do gesto. Separe a lâmina do rosto no instante de leitura do golpe. Mostre a mão fechada em volta do cabo em cada vista e ajuste o comprimento aparente quando a espada apontar para a câmera.
+
+Na versão no chão, o peso muda entre as botas. Quadril e ombros iniciam a virada, e a mão acompanha. Na versão aérea, desenhe o golpe sobre poses próprias de subida ou queda: a perna oposta e o escudo compensam a rotação, a capa continua o arco e o pouso absorve o gesto. Escolha o quadro de contato visual e ajuste a duração do preparo e da recuperação ao peso da arma.
+
+Reproduza o golpe primeiro só com corpo e arma. Se a ação só for reconhecível com um risco luminoso, corrija as poses. Para um corte veloz, um arco gráfico curto em camada de efeito pode unir duas posições realmente percorridas. Entregue o clipe com e sem o efeito, as durações e o quadro de impacto visual.

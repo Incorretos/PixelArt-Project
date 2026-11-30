@@ -6,6 +6,7 @@ packaging = Path(SPECPATH)
 a = Analysis(
     [str(packaging / 'run_studio.py')],
     pathex=[str(packaging.parent)],
+    datas=[(str(packaging.parent / 'pixelstudio' / 'prompts' / '*.txt'), 'pixelstudio/prompts')],
     excludes=['torch', 'tkinter', 'matplotlib'],
 )
 pyz = PYZ(a.pure)
