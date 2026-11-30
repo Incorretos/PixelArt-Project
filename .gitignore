@@ -1,30 +1,35 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
 *.sqlite3*
-*.pixelstudio
+*.sqlite
+*.db
+*.db-wal
+*.db-shm
 build/
 dist/
+/local/
+/artifacts/
 *.egg-info/
 /PixelArtStudio.spec
-!examples/*.pixelstudio
 
-# Dados e diagnósticos locais
+# Configurações, diagnósticos e pacotes locais
 .env
 .env.*
+!.env.example
 *.log
 *.pstats
 *.zip
 *.zip.part
-!examples/**/*.pixelstudio
+*.pem
+*.key
+*.p12
+*.pfx
+*.bak
 
-# Relatórios de exemplo revisados para publicação
-artifacts/*
-!artifacts/benchmarks/
-artifacts/benchmarks/*
-!artifacts/benchmarks/results.json
-!artifacts/benchmarks/comparison.png
-!artifacts/native-model/
-artifacts/native-model/*
-!artifacts/native-model/evaluation.json
-!artifacts/desktop-smoke-final.json
+# Projetos editáveis compartilhados ficam em examples/
+*.pixelstudio
+!/examples/**/*.pixelstudio

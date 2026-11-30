@@ -24,9 +24,9 @@ Um modelo local de 40 tokens foi treinado em 20 sprites originais autorizados e 
 
 ```powershell
 python -m unittest discover -s tests -v
-python -m benchmarks.run --output artifacts/benchmarks
-python -m benchmarks.run --output artifacts/profiling --profile
+python -m benchmarks.run
+python -m benchmarks.run --output local/profiling --profile
 python -m benchmarks.train_demo
 ```
 
-O profiling usa `cProfile` e mantém os resultados instrumentados separados das medições desta página. O [relatório do executável](../artifacts/desktop-smoke-final.json) confirma startup nativo, sete modos, busca, round-trip PNG e edição da janela via JSON‑RPC.
+As novas medições e o treino de demonstração gravam em `local/` por padrão. Os resultados publicados em `artifacts/` servem como referência. O profiling usa `cProfile`. O [relatório do executável](../artifacts/desktop-smoke-final.json) confirma startup nativo, sete modos, busca, round-trip PNG e edição da janela via JSON‑RPC.

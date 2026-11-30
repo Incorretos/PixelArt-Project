@@ -26,3 +26,7 @@ Consulte [arquitetura](docs/ARCHITECTURE.md), [rastreabilidade](docs/FEATURE_MAT
 ## Demonstrações
 
 A pasta [examples/demonstracoes](examples/demonstracoes) reúne o rato, as espadas de veneno e as versões da espada de cristal azul em PNG e no formato editável. A distribuição portátil acompanha os avisos das dependências na pasta `Licencas`, junto aos executáveis.
+
+## Desenvolvimento
+
+Use o [guia de desenvolvimento e publicação](docs/DESENVOLVIMENTO.md) para preparar mudanças no Git. O [plano de melhorias](docs/PLANO_DE_MELHORIAS.md) registra as ideias avaliadas e o que falta validar.

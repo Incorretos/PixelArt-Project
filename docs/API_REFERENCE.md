@@ -105,7 +105,7 @@ Configure `PIXELSTUDIO_VISION_ENDPOINT` e `PIXELSTUDIO_VISION_MODEL`, ou use **P
 
 ```powershell
 python -m benchmarks.train_demo
-python -m pixelstudio train-grid artifacts/native-model/training artifacts/native-model/validation artifacts/native-model/modelo.json artifacts/native-model/validacao.json --colors 40 --seed 42
+python -m pixelstudio train-grid local/native-model/training local/native-model/validation local/modelo.json local/validacao.json --colors 40 --seed 42
 ```
 
 Os datasets exigem manifestos gerados por `export_dataset` ou pelo benchmark, com proveniência e licença. O treino valida os hashes e recusa o mesmo sprite nos dois conjuntos.
